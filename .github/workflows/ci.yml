@@ -1,0 +1,146 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: '20.x'
+
+jobs:
+  lint-and-format:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Check Prettier
+        run: npx prettier --check "**/*.{js,json,css,html,md}"
+
+  validate-html:
+    name: Validate HTML
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install html-validate
+        run: npm install -g html-validate@latest
+
+      - name: Validate HTML files
+        run: |
+          html-validate index.html admin.html --rules '{"require-doctype": "error", "require-lang": "error", "no-inline-style": "off", "no-trailing-whitespace": "error"}'
+
+  check-links:
+    name: Check Links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check internal links
+        run: |
+          # Simple check for broken relative links in HTML
+          grep -r 'href=".*\.html' --include="*.html" . | grep -v 'http' | while read line; do
+            file=$(echo "$line" | cut -d: -f1)
+            href=$(echo "$line" | grep -o 'href="[^"]*"' | cut -d'"' -f2)
+            if [[ "$href" != /* ]] && [[ "$href" != http* ]]; then
+              target="$(dirname "$file")/$href"
+              if [[ ! -f "$target" ]]; then
+                echo "::warning file=$file::Broken link: $href -> $target"
+              fi
+            fi
+          done
+
+  deploy-preview:
+    name: Deploy Preview (Vercel)
+    needs: [lint-and-format, validate-html, check-links]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel Environment
+        run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel Preview
+        run: |
+          url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
+          echo "PREVIEW_URL=$url" >> $GITHUB_ENV
+
+      - name: Comment PR with Preview URL
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '🚀 Preview deploy ready: ${{ env.PREVIEW_URL }}'
+            })
+
+  deploy-production:
+    name: Deploy Production (Vercel)
+    needs: [lint-and-format, validate-html, check-links]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel Environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel Production
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Run Supabase Migrations (if any)
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
+        run: |
+          npx supabase db push --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --access-token ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+  notify-discord:
+    name: Notify Discord
+    needs: [deploy-production]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord Notification
+        if: ${{ secrets.DISCORD_WEBHOOK_DEPLOYS != '' }}
+        run: |
+          curl -X POST "${{ secrets.DISCORD_WEBHOOK_DEPLOYS }}" \
+            -H "Content-Type: application/json" \
+            -d '{"embeds":[{"title":"🚀 Deploy Production","description":"MAGRIN CHEATS deployed to production","color":9134336,"fields":[{"name":"Commit","value":"${{ github.sha }}"},{"name":"Author","value":"${{ github.actor }}"},{"name":"Branch","value":"${{ github.ref_name }}"}],"timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}]}'

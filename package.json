@@ -1,0 +1,25 @@
+{
+  "name": "magrin-cheats",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'Static build - no compile step'",
+    "lint": "eslint js/ --ext .js",
+    "format": "prettier --write \"**/*.{js,json,css,html,md}\"",
+    "db:push": "supabase db push",
+    "db:seed": "node scripts/seed-supabase.js",
+    "deploy": "vercel --prod"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.0",
+    "vercel": "^33.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
