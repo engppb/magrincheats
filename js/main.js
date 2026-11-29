@@ -70,6 +70,11 @@
   function initOrbit() {
     var orbit = $("#orbit");
     if (!orbit) return;
+    if (orbit._stop) orbit._stop();
+
+    var ac = new AbortController();
+    var sig = { signal: ac.signal };
+    var io2 = null;
 
     var d = Store.get();
     var featured = d.products.filter(function (p) { return p.featured; }).slice(0, 6);
@@ -116,31 +121,39 @@
     orbit.addEventListener("pointerdown", function (e) {
       dragging = true; lastX = e.clientX; orbit.classList.add("is-dragging");
       orbit.setPointerCapture && orbit.setPointerCapture(e.pointerId);
-    });
+    }, sig);
     window.addEventListener("pointermove", function (e) {
       if (!dragging) return;
       target += (e.clientX - lastX) * 0.28;
       lastX = e.clientX;
-    });
+    }, sig);
     window.addEventListener("pointerup", function () {
       dragging = false; orbit.classList.remove("is-dragging");
-    });
-    orbit.addEventListener("pointerenter", function () { hovering = true; });
-    orbit.addEventListener("pointerleave", function () { hovering = false; });
+    }, sig);
+    orbit.addEventListener("pointerenter", function () { hovering = true; }, sig);
+    orbit.addEventListener("pointerleave", function () { hovering = false; }, sig);
 
     var prev = $("#orbitPrev"), next = $("#orbitNext");
-    if (prev) prev.addEventListener("click", function () { target -= 360 / n; });
-    if (next) next.addEventListener("click", function () { target += 360 / n; });
+    if (prev) prev.addEventListener("click", function () { target -= 360 / n; }, sig);
+    if (next) next.addEventListener("click", function () { target += 360 / n; }, sig);
 
     // pausa quando fora da viewport
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
+      io2 = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (en.isIntersecting) { if (!raf) raf = requestAnimationFrame(frame); }
           else { cancelAnimationFrame(raf); raf = null; }
         });
-      }, { threshold: 0.05 }).observe(orbit);
+      }, { threshold: 0.05 });
+      io2.observe(orbit);
     }
+
+    orbit._stop = function () {
+      ac.abort();
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      if (io2) io2.disconnect();
+    };
   }
 
   /* ---------------- catálogo ---------------- */
@@ -152,6 +165,31 @@
     if (s === "BETA") return "warn";
     if (s === "UPDATED") return "beta";
     return "cat";
+  }
+
+  /* ---------------- showcase (imagem + FX canvas) ---------------- */
+  function showcaseBlock(p) {
+    var imgs = [];
+    if (window.Showcase && window.Showcase.resolveImages) {
+      imgs = window.Showcase.resolveImages({
+        id: p.id,
+        game: p.game,
+        category: p.cat,
+        images: p.images || []
+      }) || [];
+    } else if (p.images && p.images.length) {
+      imgs = p.images;
+    }
+    return (
+      '<div class="pc-showcase" data-game="' + esc(p.game) + '" data-images="' + esc(JSON.stringify(imgs)) + '">' +
+        '<img class="showcase-img" alt="' + esc(p.name + " — " + p.game) + '" loading="lazy" decoding="async">' +
+        '<canvas class="showcase-fx" data-game="' + esc(p.game) + '" aria-hidden="true"></canvas>' +
+        '<div class="showcase-label">' +
+          '<span>' + esc(p.game) + "</span>" +
+          '<span class="showcase-tag">' + esc(p.cat) + "</span>" +
+        "</div>" +
+      "</div>"
+    );
   }
 
   function renderCatalog() {
@@ -176,6 +214,7 @@
       }).join("");
       return (
         '<article class="product-card" data-id="' + esc(p.id) + '">' +
+          showcaseBlock(p) +
           '<div class="pc-head">' +
             '<div class="pc-icon">' + ico(p.icon || "bolt") + "</div>" +
             '<div class="pc-badges">' +
@@ -197,6 +236,10 @@
         "</article>"
       );
     }).join("");
+
+    if (window.dispatchEvent && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("showcase:refresh", { detail: { root: grid } }));
+    }
 
     $$(".product-card", grid).forEach(function (card) {
       card.addEventListener("pointermove", function (e) {
@@ -494,6 +537,231 @@
     }
   }
 
+  /* ---------------- hidratação do catálogo (Supabase via /api/catalog) ---------------- */
+  var catalogState = { started: false, done: false };
+
+  function num(v, fallback) {
+    var n = Number(v);
+    return isFinite(n) ? n : (Number(fallback) || 0);
+  }
+
+  function mapApiProduct(api, prev) {
+    var local = prev || {};
+    return {
+      id: api.id || local.id,
+      name: api.name || local.name || "Produto",
+      game: api.game || local.game || "",
+      cat: api.category || api.cat || local.cat || "",
+      price: num(api.price, local.price),
+      old: num(api.old_price != null ? api.old_price : local.old, 0),
+      badge: api.badge != null ? api.badge : (local.badge || ""),
+      status: api.status || local.status || "UNDETECTED",
+      rating: num(api.rating, local.rating),
+      icon: api.icon || local.icon || "bolt",
+      featured: api.featured != null ? !!api.featured : !!local.featured,
+      features: Array.isArray(api.features) && api.features.length ? api.features : (local.features || []),
+      images: Array.isArray(api.images) ? api.images.filter(Boolean) : (local.images || []),
+      showcase_config: api.showcase_config || local.showcase_config || {}
+    };
+  }
+
+  function mapApiPlan(api, prev) {
+    var local = prev || {};
+    return {
+      id: api.id || local.id,
+      name: api.name || local.name || "",
+      price: num(api.price, local.price),
+      period: api.period || local.period || "",
+      highlight: api.highlight != null ? !!api.highlight : !!local.highlight,
+      desc: api.description || local.desc || "",
+      features: Array.isArray(api.features) && api.features.length ? api.features : (local.features || []),
+      off: Array.isArray(api.not_included) && api.not_included.length ? api.not_included : (local.off || [])
+    };
+  }
+
+  function mapApiMethod(api, prev) {
+    var local = prev || {};
+    return {
+      id: api.id || local.id,
+      title: api.title || local.title || "",
+      level: api.level || local.level || "",
+      time: api.duration || local.time || "",
+      locked: api.locked != null ? !!api.locked : !!local.locked,
+      desc: api.description || local.desc || ""
+    };
+  }
+
+  function mapApiReview(api, prev) {
+    var local = prev || {};
+    return {
+      id: api.id || local.id,
+      name: api.customer_name || local.name || "Cliente",
+      game: api.game || local.game || "",
+      stars: num(api.stars, local.stars || 5) || 5,
+      text: api.text || local.text || ""
+    };
+  }
+
+  function mapApiFaq(api, prev) {
+    var local = prev || {};
+    return {
+      id: api.id || local.id,
+      q: api.question || local.q || "",
+      a: api.answer || local.a || ""
+    };
+  }
+
+  function mergeSite(local, api) {
+    var out = Object.assign({}, local || {});
+    if (!api) return out;
+    if (api.name) out.name = api.name;
+    if (api.short_name) out.short = api.short_name;
+    if (api.tagline) out.tagline = api.tagline;
+    if (api.announce_text) out.announce = api.announce_text;
+    if (api.discord_url) out.discord = api.discord_url;
+    if (api.email) out.email = api.email;
+    if (api.currency) out.currency = api.currency;
+    if (api.accent_color) out.accent = api.accent_color;
+    if (api.accent2_color) out.accent2 = api.accent2_color;
+    return out;
+  }
+
+  function formatCount(n) {
+    var v = Number(n) || 0;
+    if (v >= 1000) return (v / 1000).toFixed(1).replace(".", ",") + "k";
+    return String(v);
+  }
+
+  function mapApiStats(api, local) {
+    var base = (local || []).slice();
+    if (!api) return base;
+    while (base.length < 4) base.push({ value: "", label: "" });
+    if (Number(api.customers) > 0) base[0] = { value: formatCount(api.customers), label: base[0].label || "Clientes ativos" };
+    if (api.uptime) base[1] = { value: api.uptime, label: base[1].label || "Uptime das builds" };
+    if (Number(api.rating) > 0) base[2] = { value: Number(api.rating).toFixed(1) + "/5", label: base[2].label || "Nota média" };
+    if (api.support_time) base[3] = { value: api.support_time, label: base[3].label || "Tempo de suporte" };
+    return base;
+  }
+
+  function indexById(list) {
+    var out = {};
+    (list || []).forEach(function (x) { if (x && x.id) out[x.id] = x; });
+    return out;
+  }
+
+  function indexByName(list) {
+    var out = {};
+    (list || []).forEach(function (x) {
+      if (x && x.name) out[String(x.name).toLowerCase()] = x;
+    });
+    return out;
+  }
+
+  function reconcileCart(products) {
+    var cart = Store.getCart();
+    if (!cart.length) return;
+    var byId = indexById(products);
+    var byName = indexByName(products);
+    var changed = false;
+    var next = [];
+
+    cart.forEach(function (item) {
+      var p = byId[item.id] || byName[String(item.name || "").toLowerCase()];
+      if (!p) { changed = true; return; }
+      var price = Number(p.price) || 0;
+      if (item.id !== p.id || Number(item.price) !== price) changed = true;
+      next.push({
+        id: p.id,
+        name: p.name,
+        game: p.game,
+        cat: p.cat,
+        price: price,
+        icon: p.icon || "bolt",
+        qty: Number(item.qty) || 1
+      });
+    });
+
+    if (changed) {
+      Store.setCart(next);
+      toast("Carrinho sincronizado com o catálogo.");
+    }
+  }
+
+  function applyCatalog(data) {
+    var d = Store.get();
+
+    var prevProductsById = indexById(d.products);
+    var prevProductsByName = indexByName(d.products);
+    d.products = data.products.map(function (p) {
+      return mapApiProduct(p, prevProductsById[p.id] || prevProductsByName[String(p.name || "").toLowerCase()]);
+    });
+
+    if (Array.isArray(data.plans) && data.plans.length) {
+      var prevPlans = indexById(d.plans);
+      d.plans = data.plans.map(function (p) { return mapApiPlan(p, prevPlans[p.id]); });
+    }
+    if (Array.isArray(data.methods) && data.methods.length) {
+      var prevMethods = indexById(d.methods);
+      d.methods = data.methods.map(function (m) { return mapApiMethod(m, prevMethods[m.id]); });
+    }
+    if (Array.isArray(data.reviews) && data.reviews.length) {
+      var prevReviews = indexById(d.reviews);
+      d.reviews = data.reviews.map(function (r) { return mapApiReview(r, prevReviews[r.id]); });
+    }
+    if (Array.isArray(data.faq) && data.faq.length) {
+      var prevFaq = indexById(d.faq);
+      d.faq = data.faq.map(function (f) { return mapApiFaq(f, prevFaq[f.id]); });
+    }
+
+    d.site = mergeSite(d.site, data.site);
+    d.stats = mapApiStats(data.stats, d.stats);
+
+    Store.save(d);
+    reconcileCart(d.products);
+
+    applyContent();
+    buildMarquee($("#announceTrack"), d.site.announce, 4);
+    renderStats();
+    initOrbit();
+    renderCatalog();
+    renderPlans();
+    renderMethods();
+    renderReviews();
+    renderFaq();
+    renderCart();
+    observeReveals();
+
+    document.documentElement.setAttribute("data-catalog", "supabase");
+  }
+
+  function hydrateCatalog() {
+    if (catalogState.started || catalogState.done) return;
+    catalogState.started = true;
+
+    fetch("/api/catalog", {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      cache: "no-store"
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.products) || !data.products.length) {
+          throw new Error("catálogo vazio");
+        }
+        applyCatalog(data);
+        catalogState.done = true;
+        catalogState.started = false;
+        console.info("[catalog] hidratado:", data.products.length, "produtos");
+      })
+      .catch(function (err) {
+        catalogState.started = false;
+        console.warn("[catalog] mantendo dados locais:", err.message);
+      });
+  }
+
   /* ---------------- boot ---------------- */
   function boot() {
     applyContent();
@@ -618,6 +886,8 @@
         toast("Documento disponível no Discord: " + Store.get().site.email);
       });
     });
+
+    hydrateCatalog();
   }
 
   if (document.readyState === "loading") {

@@ -6,47 +6,95 @@
 (function () {
   "use strict";
 
-  /* ---------- GAME IMAGE MAP (CORRIGIDO - URLs testadas) ---------- */
+  /* ---------- IMAGE SOURCES (HTTP 200 verificado) ---------- */
+  const STEAM = (id) => [
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/library_hero.jpg",
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/capsule_616x353.jpg",
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/header.jpg"
+  ];
+  const UNS = (id) => "https://images.unsplash.com/photo-" + id + "?w=1200&q=80&auto=format&fit=crop";
+
   const GAME_IMAGES = {
-    "Apex Legends": [
-      // Steam header (funciona)
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/header.jpg",
-      // Steam library hero (1920x620)
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_hero.jpg",
-      // Steam library 600x900
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_600x900.jpg"
-    ],
+    "Apex Legends": STEAM(1172470),
+    "Counter-Strike 2": STEAM(730),
+    "FiveM": STEAM(271590),
     "Valorant": [
-      // Valorant não está no Steam - usar CDN oficial da Riot
-      "https://media.valorant-api.com/agents/jett/fullportrait.png",
-      "https://media.valorant-api.com/agents/reyna/fullportrait.png",
-      "https://media.valorant-api.com/agents/killjoy/fullportrait.png"
-    ],
-    "Counter-Strike 2": [
-      // Steam headers (funcionam)
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg",
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_600x900.jpg"
+      "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+      "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+      "https://media.valorant-api.com/agents/5f8d3a7f-467b-97f3-062c-13acf203c006/fullportrait.png"
     ],
     "Universal": [
-      // Unsplash (testados e funcionando)
-      "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1920&q=80",
-      "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1920&q=80",
-      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1920&q=80"
-    ],
-    "FiveM": [
-      // GTA V no Steam (FiveM roda em cima)
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/header.jpg",
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/library_hero.jpg",
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/library_600x900.jpg"
-    ],
-    "BattlEye": [
-      // Imagens temáticas anti-cheat/hacker de fontes confiáveis
-      "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1920&q=80",
-      "https://images.unsplash.com/photo-1563206767-5b18f218e8de?w=1920&q=80",
-      "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1920&q=80"
+      UNS("1550745165-9bc0b252726f"),
+      UNS("1563986768609-322da13575f3"),
+      UNS("1526374965328-7f61d4dc18c5")
     ]
   };
+
+  /* ---------- PER-PRODUCT IMAGE OVERRIDES (ids reais do catálogo) ---------- */
+  const PRODUCT_IMAGES = {
+    "42c0bfb7-ffdc-4136-bccc-c6a05717a231": STEAM(1172470),              // Apex Predator
+    "091911be-cc12-4a02-a278-1e30bea4741d": [                             // Valorant Nightfall
+      "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+      UNS("1542751371-adc38448a05e")
+    ],
+    "950a7b99-7796-42fa-93c7-6784eb23d481": [                             // HWID Ghost
+      UNS("1518770660439-4636190af475"),
+      UNS("1591488320449-011701bb6704")
+    ],
+    "55685ac2-21de-47eb-abe6-e3ceeed7239b": [                             // EAC Kernel Bypass
+      UNS("1526374965328-7f61d4dc18c5"),
+      UNS("1550751827-4bd374c3f58b")
+    ],
+    "2e2483a9-55af-4387-9f1d-f7738a83c616": STEAM(730),                   // CS2 Phantom
+    "8778919a-e98c-493b-957b-39cda5a59cbe": STEAM(271590),                // FiveM Reborn
+    "b9e162d6-42a4-4faf-8629-ca6cdfc05811": [                             // Spoofer Pro Suite
+      UNS("1591488320449-011701bb6704"),
+      UNS("1544197150-b99a580bb7a8")
+    ],
+    "2ff5ccd3-d1bc-4f0d-9c8d-f4dd6ea41117": [                             // Método Manual Map
+      UNS("1555949963-ff9fe0c870eb"),
+      UNS("1510511459019-5dda7724fd87")
+    ],
+    "e595ad92-0ce8-471b-bf2f-fdffa6dd0b72": [                             // BattlEye Shadow
+      UNS("1614064641938-3bbee52942c7"),
+      UNS("1607705703571-c5a8695f18f6")
+    ]
+  };
+
+  /* ---------- CATEGORY FALLBACK ---------- */
+  const CATEGORY_IMAGES = {
+    "cheat": [UNS("1550745165-9bc0b252726f"), UNS("1542751371-adc38448a05e")],
+    "bypass": [UNS("1526374965328-7f61d4dc18c5"), UNS("1550751827-4bd374c3f58b")],
+    "spoofer": [UNS("1518770660439-4636190af475"), UNS("1591488320449-011701bb6704")],
+    "metodo": [UNS("1555949963-ff9fe0c870eb"), UNS("1510511459019-5dda7724fd87")]
+  };
+
+  const PLACEHOLDER = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#0a0d1a"/><stop offset=".5" stop-color="#131a2e"/><stop offset="1" stop-color="#070a12"/>' +
+    '</linearGradient></defs><rect width="1200" height="750" fill="url(#g)"/>' +
+    '<g stroke="#8b5cf6" stroke-opacity=".18" stroke-width="1">' +
+    '<path d="M0 150h1200M0 300h1200M0 450h1200M0 600h1200M200 0v750M400 0v750M600 0v750M800 0v750M1000 0v750"/></g>' +
+    '<circle cx="600" cy="375" r="120" fill="none" stroke="#8b5cf6" stroke-opacity=".35" stroke-width="2"/>' +
+    '<circle cx="600" cy="375" r="170" fill="none" stroke="#22d3ee" stroke-opacity=".18" stroke-width="1"/>' +
+    '<text x="600" y="390" font-family="monospace" font-size="46" fill="#8b5cf6" fill-opacity=".7" text-anchor="middle">MAGRIN</text>' +
+    '<text x="600" y="430" font-family="monospace" font-size="18" fill="#22d3ee" fill-opacity=".55" text-anchor="middle">CHEATS</text>' +
+    '</svg>'
+  );
+
+  /* Resolve the image chain for a product object (API shape) or bare game name. */
+  function resolveImages(product) {
+    if (!product) return [];
+    if (typeof product === "string") return GAME_IMAGES[product] || [];
+    const own = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+    if (own.length) return own.concat(PRODUCT_IMAGES[product.id] || []);
+    if (PRODUCT_IMAGES[product.id]) return PRODUCT_IMAGES[product.id];
+    const cat = String(product.category || product.cat || "").toLowerCase();
+    if (CATEGORY_IMAGES[cat]) return CATEGORY_IMAGES[cat];
+    if (GAME_IMAGES[product.game]) return GAME_IMAGES[product.game];
+    return [UNS("1550745165-9bc0b252726f")];
+  }
 
   /* ---------- FALLBACK PROCEDURAL SPECS ---------- */
   const GAME_SPECS = {
@@ -100,7 +148,7 @@
       this.gameName = gameName;
       this.spec = GAME_SPECS[gameName] || DEFAULT_SPEC;
       this.pal = this.spec.palette;
-      this.images = GAME_IMAGES[gameName] || [];
+      this.images = (options && options.images) || GAME_IMAGES[gameName] || [];
       this.time = 0;
       this.running = false;
       this.raf = null;
@@ -117,7 +165,9 @@
         scanlines: true,
         vignette: true,
         glitch: true,
-        chromatic: true
+        chromatic: true,
+        image: true,
+        procedural: true
       }, options);
       this.initParticles();
       this.bindEvents();
@@ -140,6 +190,7 @@
         this.useRealImage = false;
       }
       this.imageLoaded = true;
+      this.initParticles();
       // Remove loading state
       this.canvas.parentElement?.classList?.remove?.("is-loading");
     }
@@ -219,7 +270,7 @@
       ctx.save();
       ctx.translate(this.parallax.x, this.parallax.y);
 
-      if (this.useRealImage && this.realImage) {
+      if (this.options.image !== false && this.useRealImage && this.realImage) {
         const imgW = this.realImage.width, imgH = this.realImage.height;
         const scale = Math.max(w / imgW, h / imgH);
         const dw = imgW * scale, dh = imgH * scale;
@@ -233,7 +284,7 @@
         ctx.fillStyle = grade;
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "source-over";
-      } else {
+      } else if (this.options.procedural !== false) {
         this.drawProceduralBG(ctx, w, h, t);
       }
 
@@ -330,53 +381,94 @@
     drawGlitchFlash(ctx, w, h) { ctx.globalCompositeOperation="screen";ctx.globalAlpha=0.08;const y=Math.random()*h,hh=2+Math.random()*8;const g=ctx.createLinearGradient(0,y,w,y);g.addColorStop(0,this.pal[0]);g.addColorStop(0.5,this.pal[1]);g.addColorStop(1,this.pal[0]);ctx.fillStyle=g;ctx.fillRect(0,y,w,hh);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"; }
   }
 
-  /* ---------- AUTO-INIT (FIXED) ---------- */
-  async function autoInit() {
-    // Initialize for product cards (.pc-showcase canvas)
-    const canvases = document.querySelectorAll(".pc-showcase canvas[data-game]");
-    for (const canvas of canvases) {
-      if (canvas._renderer) continue;
-      const game = canvas.getAttribute("data-game");
-      const opts = {};
-      try { Object.assign(opts, JSON.parse(canvas.getAttribute("data-options") || "{}")); } catch (e) {}
-      const renderer = new ShowcaseRenderer(canvas, game, opts);
-      canvas._renderer = renderer;
-      canvas.parentElement?.classList?.add?.("is-loading");
-      renderer.resize();
-      await renderer.init();
+  /* ---------- MOUNT (idempotent, no prototype monkeypatch) ---------- */
+  function wireImage(container) {
+    const img = container.querySelector(".showcase-img");
+    if (!img || img._wired) return;
+    img._wired = true;
 
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(entries => { entries.forEach(en => { if (en.isIntersecting) renderer.start(); else renderer.stop(); }); }, { rootMargin: "100px", threshold: 0.01 }).observe(canvas);
+    let chain = [];
+    try { chain = JSON.parse(container.getAttribute("data-images") || "[]"); } catch (e) { chain = []; }
+    if (!Array.isArray(chain) || !chain.length) chain = resolveImages(container.getAttribute("data-game") || "");
+    chain = chain.filter(Boolean);
+
+    let i = 0;
+    const fail = () => {
+      i++;
+      if (i < chain.length) { img.src = chain[i]; return; }
+      img.onerror = null;
+      img.src = PLACEHOLDER;
+      img.classList.add("is-placeholder");
+      container.classList.add("showcase-empty");
+      const cv = container.querySelector("canvas.showcase-fx");
+      if (cv) {
+        cv.setAttribute("data-procedural", "1");
+        if (cv._renderer) { cv._renderer.options.procedural = true; cv._renderer.initParticles(); }
       }
-    }
+    };
+    img.onerror = fail;
+    img.onload = () => {
+      img.classList.add("is-loaded");
+      container.classList.add("showcase-ready");
+    };
+    if (chain.length) img.src = chain[0];
+    else fail();
+  }
 
-    // Initialize for orbit cards (.showcase-mini canvas)
-    const miniCanvases = document.querySelectorAll(".showcase-mini canvas[data-game]");
-    for (const canvas of miniCanvases) {
-      if (canvas._renderer) continue;
-      const game = canvas.getAttribute("data-game");
-      const opts = { particles: false, parallax: false };
-      const renderer = new ShowcaseRenderer(canvas, game, opts);
-      canvas._renderer = renderer;
-      renderer.resize();
-      await renderer.init();
+  function mountCanvas(canvas, container) {
+    if (!canvas || canvas._renderer) return;
+    const game = canvas.getAttribute("data-game") || container.getAttribute("data-game") || "";
+    const opts = {};
+    try { Object.assign(opts, JSON.parse(canvas.getAttribute("data-options") || "{}")); } catch (e) {}
+    // When a real <img> sits underneath, the canvas is a transparent FX overlay only.
+    if (container.querySelector(".showcase-img")) opts.image = false;
+    if (canvas.getAttribute("data-procedural") === "1" || container.classList.contains("showcase-empty")) opts.procedural = true;
+
+    const renderer = new ShowcaseRenderer(canvas, game, opts);
+    canvas._renderer = renderer;
+    renderer.resize();
+    renderer.init();
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { en.isIntersecting ? renderer.start() : renderer.stop(); });
+      }, { rootMargin: "120px", threshold: 0.01 });
+      io.observe(canvas);
+      canvas._io = io;
     }
   }
 
-  // Run on DOM ready
+  function mountAll(root) {
+    const scope = root || document;
+    scope.querySelectorAll(".pc-showcase, .showcase-mini, .showcase-box").forEach((container) => {
+      wireImage(container);
+      const canvas = container.querySelector("canvas.showcase-fx, canvas[data-game]");
+      if (canvas) mountCanvas(canvas, container);
+    });
+    // legacy canvases with no wrapper
+    scope.querySelectorAll("canvas.showcase-fx[data-game]").forEach((canvas) => {
+      if (!canvas._renderer) mountCanvas(canvas, canvas.parentElement || document.body);
+    });
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", autoInit);
+    document.addEventListener("DOMContentLoaded", () => mountAll());
   } else {
-    autoInit();
+    mountAll();
   }
 
-  // Re-init on dynamic content
-  const _origAppend = Element.prototype.appendChild;
-  Element.prototype.appendChild = function(node) {
-    const res = _origAppend.call(this, node);
-    if (node.nodeType === 1 && node.querySelectorAll) setTimeout(autoInit, 0);
-    return res;
-  };
+  // main.js calls this after re-rendering the catalog
+  window.addEventListener("showcase:refresh", (e) => mountAll(e.detail && e.detail.root));
+
+  // Safety net for any renderer inserted without an explicit refresh event
+  if (window.MutationObserver) {
+    let pending = null;
+    new MutationObserver(() => {
+      if (pending) return;
+      pending = setTimeout(() => { pending = null; mountAll(); }, 80);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 
   window.ShowcaseRenderer = ShowcaseRenderer;
+  window.Showcase = { mountAll, resolveImages, GAME_IMAGES, PRODUCT_IMAGES, PLACEHOLDER };
 })();

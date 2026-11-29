@@ -2,7 +2,7 @@
 // MAGRIN CHEATS — API: Payment Webhooks
 // POST /api/webhook/stripe | /api/webhook/mercadopago | /api/webhook/crypto
 // ============================================================
-import { supabase } from '../js/supabase-client.js';
+import { supabase } from '../_lib/supabase.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -76,9 +76,16 @@ async function fulfillOrder(order) {
     // Determine expiration
     let expiresAt = null;
     if (order.payment_method !== 'lifetime') {
-      const plan = await supabase.from('plans').select('interval').eq('name', item.category).single();
-      if (plan.data?.interval === 'weekly') expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
-      else if (plan.data?.interval === 'monthly') expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      const { data: plan, error: planErr } = await supabase
+        .from('plans')
+        .select('interval')
+        .eq('name', item.category)
+        .single();
+      
+      if (!planErr && plan.data) {
+        if (plan.data.interval === 'weekly') expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+        else if (plan.data.interval === 'monthly') expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      }
     }
 
     const licenseKey = generateLicenseKey();

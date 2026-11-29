@@ -55,7 +55,7 @@ create type product_category as enum ('Cheat', 'Bypass', 'Spoofer', 'Método');
 create type product_status as enum ('UNDETECTED', 'UPDATED', 'BETA', 'DISPONÍVEL', 'DETECTED');
 create type plan_interval as enum ('weekly', 'monthly', 'lifetime');
 create type method_level as enum ('Iniciante', 'Intermediário', 'Avançado');
-create type order_status as enum ('pending', 'paid', 'delivered', 'refunded', 'cancelled');
+create type order_status as enum ('pending', 'paid', 'delivered', 'refunded', 'cancelled', 'test_pending');
 
 -- TABLES
 create table site_config (
@@ -162,6 +162,7 @@ create table orders (
   currency text not null default 'BRL',
   status order_status not null default 'pending',
   payment_method text,
+  is_test boolean not null default false,
   payment_id text,
   discord_message_id text,
   delivered_at timestamptz,
