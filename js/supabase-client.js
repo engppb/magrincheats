@@ -14,13 +14,20 @@ function getSupabaseConfig() {
     const urlMeta = document.querySelector('meta[name="supabase-url"]');
     const keyMeta = document.querySelector('meta[name="supabase-anon-key"]');
     if (urlMeta && keyMeta) {
-      return { url: urlMeta.content, key: keyMeta.content };
+      return { 
+        url: urlMeta.content, 
+        key: keyMeta.content,
+        discordClientId: document.querySelector('meta[name="discord-client-id"]')?.content || '',
+        discordPublicKey: document.querySelector('meta[name="discord-public-key"]')?.content || ''
+      };
     }
   }
   // 3. Fallback to hardcoded (for local dev without build)
   return {
     url: 'https://wgkipqcgxgnhwhgjwjwu.supabase.co',
-    key: 'sb_publishable_O1VdBAkOqUAX_JtzNqq4Nw_Xa65k_NU'
+    key: 'sb_publishable_O1VdBAkOqUAX_JtzNqq4Nw_Xa65k_NU',
+    discordClientId: '1576391328709742622',
+    discordPublicKey: '8272cc9f64b29c10d757af7c5fee4edf4321e6dfc7e0d36ac8af4d65596fc19c'
   };
 }
 
@@ -39,6 +46,13 @@ export const supabase = createClient(config.url, config.key, {
 
 /* ---------- EXPOSE CONFIG FOR DEBUG ---------- */
 export const supabaseConfig = config;
+
+/* ---------- DISCORD HELPERS ---------- */
+export const discordConfig = {
+  clientId: config.discordClientId,
+  publicKey: config.discordPublicKey,
+  oauthUrl: `https://discord.com/oauth2/authorize?client_id=${config.discordClientId}&redirect_uri=${encodeURIComponent(window.location.origin + '/api/auth/callback/discord')}&response_type=code&scope=identify+guilds.members.read`
+};
 
 /* ---------- TYPES ---------- */
 export const TABLES = {
