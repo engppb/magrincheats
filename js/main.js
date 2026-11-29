@@ -288,7 +288,7 @@
         if (!plan) return;
         var d2 = Store.get();
         var msg = "Olá! Quero contratar o plano " + plan.name + " (" + money(plan.price) + " " + plan.period + ") na " + d2.site.name + ".\n\nPor favor, envie as instruções para concluir o pagamento.";
-        var whatsappUrl = "https://wa.me/5581981488976?text=" + encodeURIComponent(msg);
+        var whatsappUrl = "https://wa.me/5581981448976?text=" + encodeURIComponent(msg);
         window.open(whatsappUrl, "_blank", "noopener");
         toast("WhatsApp aberto. Aguarde instruções do vendedor.", 5000);
       });
@@ -897,7 +897,7 @@
         "Total: " + siteData.site.currency + " " + total.toFixed(2).replace(".", ",") + "\n\n" +
         "Por favor, envie as instruções para concluir o pagamento.";
 
-      var whatsappUrl = "https://wa.me/5581981488976?text=" + encodeURIComponent(message);
+      var whatsappUrl = "https://wa.me/5581981448976?text=" + encodeURIComponent(message);
 
       window.open(whatsappUrl, "_blank", "noopener");
 
