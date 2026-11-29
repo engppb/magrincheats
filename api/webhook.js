@@ -33,7 +33,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const provider = new URL(req.url, 'http://localhost').pathname.split('/').pop();
+  // Provider via query: /api/webhook?provider=stripe
+  const url = new URL(req.url, 'http://localhost');
+  const provider = url.searchParams.get('provider');
 
   const providerConfig = PROVIDERS[provider];
   if (!providerConfig) {

@@ -277,7 +277,7 @@
           '<div class="plan-price"><b>' + money(p.price) + "</b><span>" + esc(p.period) + "</span></div>" +
           '<p class="plan-desc">' + esc(p.desc) + "</p>" +
           '<ul class="plan-features">' + on + off + "</ul>" +
-          '<button class="btn ' + (p.highlight ? "btn-primary" : "btn-ghost") + ' btn-block" data-plan="' + esc(p.id) + '">Assinar ' + esc(p.name.toLowerCase()) + "</button>" +
+          '<button class="btn ' + (p.highlight ? "btn-primary" : "btn-ghost") + ' btn-block" data-plan="' + esc(p.id) + '"><svg class="ico"><use href="#i-whatsapp"/></svg> Comprar pelo WhatsApp</button>' +
         "</article>"
       );
     }).join("");
@@ -287,9 +287,10 @@
         var plan = Store.get().plans.find(function (p) { return p.id === btn.getAttribute("data-plan"); });
         if (!plan) return;
         var d2 = Store.get();
-        var msg = "Olá! Quero assinar o plano " + plan.name + " (" + money(plan.price) + " " + plan.period + ") na " + d2.site.name + ".";
-        copyAndOpen(d2.site.discord, msg);
-        toast("Plano " + plan.name + " selecionado. Abrindo Discord...");
+        var msg = "Olá! Quero contratar o plano " + plan.name + " (" + money(plan.price) + " " + plan.period + ") na " + d2.site.name + ".\n\nPor favor, envie as instruções para concluir o pagamento.";
+        var whatsappUrl = "https://wa.me/5581981488976?text=" + encodeURIComponent(msg);
+        window.open(whatsappUrl, "_blank", "noopener");
+        toast("WhatsApp aberto. Aguarde instruções do vendedor.", 5000);
       });
     });
   }
@@ -826,59 +827,51 @@
         var d = Store.get();
         if (!cart.length) { toast("Carrinho vazio."); return; }
 
-        checkout.disabled = true;
-        checkout.textContent = isTestMode ? "Enviando teste..." : "Processando...";
+        if (isTestMode) {
+          // Test mode: create test order in database (existing behavior)
+          checkout.disabled = true;
+          checkout.textContent = "Enviando teste...";
 
-        fetch("/api/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            items: cart,
-            customer: { 
-              discord_tag: isTestMode ? "Teste Local" : (d.user?.discord_tag || "Cliente"),
-              email: d.user?.email || ""
-            },
-            payment_method: isTestMode ? "test" : "discord",
-            is_test: isTestMode
+          fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              items: cart,
+              customer: { 
+                discord_tag: "Teste Local",
+                email: ""
+              },
+              payment_method: "test",
+              is_test: true
+            })
           })
-        })
-        .then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (data) {
-            if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
-            if (!data.order_id) throw new Error("Resposta inválida do servidor");
-            return data;
-          });
-        })
-        .then(function (data) {
-          checkout.disabled = false;
-          checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+              if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+              if (!data.order_id) throw new Error("Resposta inválida do servidor");
+              return data;
+            });
+          })
+          .then(function (data) {
+            checkout.disabled = false;
+            checkout.textContent = "Finalizar Teste";
 
-          Store.clearCart();
-          renderCart();
+            Store.clearCart();
+            renderCart();
 
-          if (data.is_test) {
-            // Test mode success
             toast("Pedido de teste enviado. Verifique o Discord.", 5000);
             console.log("Test order:", data);
-          } else {
-            // Normal mode success
-            toast("Pedido criado. Processando no Discord...", 5000);
-            console.log("Order created:", data);
-
-            // Open Discord for normal orders
-            if (d.site.discord) {
-              setTimeout(function() {
-                window.open(d.site.discord, "_blank", "noopener");
-              }, 1500);
-            }
-          }
-        })
-        .catch(function (err) {
-          checkout.disabled = false;
-          checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
-          console.error("Order error:", err);
-          toast("Erro ao processar pedido: " + (err.message || "tente novamente."));
-        });
+          })
+          .catch(function (err) {
+            checkout.disabled = false;
+            checkout.textContent = "Finalizar Teste";
+            console.error("Order error:", err);
+            toast("Erro ao processar pedido: " + (err.message || "tente novamente."));
+          });
+        } else {
+          // Normal mode: open WhatsApp with pre-filled message
+          openWhatsAppOrder(cart, d);
+        }
       });
     }
 
@@ -887,6 +880,29 @@
       checkout.textContent = "Finalizar Teste";
       checkout.classList.add("btn-ghost");
       checkout.classList.remove("btn-primary");
+    }
+
+    function openWhatsAppOrder(cart, siteData) {
+      var total = cart.reduce(function (sum, item) {
+        return sum + (Number(item.price) || 0) * (Number(item.qty) || 1);
+      }, 0);
+
+      var itemsText = cart.map(function (item) {
+        var qty = item.qty > 1 ? " x" + item.qty : "";
+        return "• " + item.name + " (" + item.game + ")" + qty + " — " + siteData.site.currency + " " + (Number(item.price) || 0).toFixed(2).replace(".", ",");
+      }).join("\n");
+
+      var message = "Olá! Quero finalizar a compra dos seguintes itens na " + siteData.site.name + ":\n\n" +
+        itemsText + "\n\n" +
+        "Total: " + siteData.site.currency + " " + total.toFixed(2).replace(".", ",") + "\n\n" +
+        "Por favor, envie as instruções para concluir o pagamento.";
+
+      var whatsappUrl = "https://wa.me/5581981488976?text=" + encodeURIComponent(message);
+
+      window.open(whatsappUrl, "_blank", "noopener");
+
+      // Do NOT clear cart or mark as purchased — wait for manual admin confirmation
+      toast("WhatsApp aberto. Aguarde instruções do vendedor.", 5000);
     }
 
     $$("[data-legal]").forEach(function (a) {

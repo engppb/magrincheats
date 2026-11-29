@@ -130,7 +130,7 @@ window.MAGRIN_DEFAULT = {
   ],
 
   faq: [
-    { id: "f1", q: "Como recebo o produto depois de comprar?", a: "O checkout abre o Discord com o resumo do pedido. A key é entregue por lá após a confirmação do pagamento, normalmente em menos de 10 minutos." },
+    { id: "f1", q: "Como recebo o produto depois de comprar?", a: "Ao clicar em \"Comprar pelo WhatsApp\", abrimos uma conversa no WhatsApp com os detalhes do seu pedido. O vendedor enviará as instruções de pagamento e, após confirmação manual, a key é entregue pelo WhatsApp ou Discord." },
     { id: "f2", q: "A build é realmente indetectável?", a: "Nenhum cheat é 100% indetectável para sempre. O que garantimos é update em até 24h após qualquer detecção e reposição de key no período do plano." },
     { id: "f3", q: "O spoofer funciona com EAC e BattlEye?", a: "Sim. O HWID Ghost e o Spoofer Pro Suite são testados nas duas plataformas e não exigem driver adicional." },
     { id: "f4", q: "Preciso desativar o antivírus?", a: "Alguns loaders são flagged por heurística. A instalação correta usa exclusão de pasta, não desativação total do AV. O tutorial cobre isso." },
