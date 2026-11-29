@@ -548,17 +548,64 @@
       });
     }
 
+    // Detect test mode from URL
+    var isTestMode = new URLSearchParams(window.location.search).has('test');
+
     var checkout = $("#checkoutBtn");
     if (checkout) {
       checkout.addEventListener("click", function () {
         var cart = Store.getCart();
         var d = Store.get();
         if (!cart.length) { toast("Carrinho vazio."); return; }
+
         var lines = cart.map(function (i) { return "- " + i.name + " (" + money(i.price) + ")"; }).join("\n");
         var msg = "Pedido " + d.site.name + "\n" + lines + "\nTotal: " + money(Store.cartTotal());
-        copyAndOpen(d.site.discord, msg);
-        toast("Pedido copiado. Finalizando no Discord...");
+
+        // Test mode: send to API with is_test flag
+        if (isTestMode) {
+          checkout.disabled = true;
+          checkout.textContent = "Enviando teste...";
+
+          fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              items: cart,
+              customer: { discord_tag: "Teste Local" },
+              payment_method: "test",
+              is_test: true
+            })
+          })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            checkout.disabled = false;
+            checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
+            if (data.is_test) {
+              toast("✅ Pedido de teste enviado! Verifique o Discord.");
+              console.log("Test order:", data);
+            } else {
+              toast("Pedido enviado.");
+            }
+          })
+          .catch(function (err) {
+            checkout.disabled = false;
+            checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
+            console.error(err);
+            toast("Erro ao enviar pedido de teste.");
+          });
+        } else {
+          // Normal mode: copy to Discord
+          copyAndOpen(d.site.discord, msg);
+          toast("Pedido copiado. Finalizando no Discord...");
+        }
       });
+    }
+
+    // Update checkout button text for test mode
+    if (isTestMode && checkout) {
+      checkout.textContent = "Finalizar Teste";
+      checkout.classList.add("btn-ghost");
+      checkout.classList.remove("btn-primary");
     }
 
     $$("[data-legal]").forEach(function (a) {

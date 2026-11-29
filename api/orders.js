@@ -1,5 +1,5 @@
 // ============================================================
-// MAGRIN CHEATS — API: Create Order
+// MAGRIN CHEATS — API: Create Order (com modo teste)
 // POST /api/orders
 // ============================================================
 import { supabase } from '../js/supabase-client.js';
@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { items, customer, payment_method } = req.body;
+    const { items, customer, payment_method, is_test } = req.body;
 
     if (!items || !items.length) {
       return res.status(400).json({ error: 'Carrinho vazio' });
@@ -49,6 +49,8 @@ export default async function handler(req, res) {
       });
     }
 
+    const isTestMode = is_test === true || payment_method === 'test';
+
     // Create order
     const { data: order, error: orderErr } = await supabase
       .from('orders')
@@ -59,24 +61,42 @@ export default async function handler(req, res) {
         items: orderItems,
         total_amount: total,
         currency: 'BRL',
-        status: 'pending',
-        payment_method: payment_method || 'discord'
+        status: isTestMode ? 'test_pending' : 'pending',
+        payment_method: isTestMode ? 'test' : (payment_method || 'discord'),
+        is_test: isTestMode
       })
       .select()
       .single();
 
     if (orderErr) throw orderErr;
 
-    // Generate Discord message for manual processing
-    const discordMsg = `🛒 **Novo Pedido #${order.id.slice(0,8)}**\n` +
+    // Generate Discord message
+    const isTest = isTestMode;
+    const prefix = isTest ? '🧪 **PEDIDO DE TESTE**\n' : '🛒 **Novo Pedido';
+    const discordMsg = `${prefix} #${order.id.slice(0,8)}**\n` +
       `👤 ${customer?.discord_tag || customer?.email || 'Anônimo'}\n` +
       orderItems.map(i => `• ${i.name} (${i.game}) — R$ ${i.price.toFixed(2)}`).join('\n') +
       `\n💰 **Total: R$ ${total.toFixed(2)}**\n` +
-      `💳 Método: ${payment_method || 'Discord'}`;
+      `💳 Método: ${isTest ? 'TESTE (sem pagamento)' : (payment_method || 'Discord')}` +
+      (isTest ? '\n⚠️ **NÃO PAGO — NÃO LIBERAR PRODUTO**' : '');
+
+    // Send to Discord webhook
+    if (process.env.DISCORD_WEBHOOK_ORDERS) {
+      try {
+        await fetch(process.env.DISCORD_WEBHOOK_ORDERS, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: discordMsg })
+        });
+      } catch (e) {
+        console.error('Discord webhook error:', e);
+      }
+    }
 
     return res.status(201).json({
       order_id: order.id,
       total,
+      is_test: isTest,
       discord_message: discordMsg,
       discord_webhook_url: process.env.DISCORD_WEBHOOK_ORDERS
     });
