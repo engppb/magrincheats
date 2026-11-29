@@ -86,40 +86,30 @@ async function seed() {
       .select();
     if (siteErr) throw siteErr;
 
+    // Helper: delete all then insert fresh
+    async function replaceAll(table, rows) {
+      console.log(`🗑️ Limpando ${table}...`);
+      const { error: delErr } = await supabase.from(table).delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      if (delErr) throw delErr;
+      console.log(`📥 Inserindo ${rows.length} em ${table}...`);
+      const { error: insErr } = await supabase.from(table).insert(rows);
+      if (insErr) throw insErr;
+    }
+
     // 2. Products
-    console.log('📦 Inserindo products...');
-    const { error: prodErr } = await supabase
-      .from('products')
-      .upsert(DEFAULT_DATA.products, { onConflict: 'name' });
-    if (prodErr) throw prodErr;
+    await replaceAll('products', DEFAULT_DATA.products);
 
     // 3. Plans
-    console.log('📋 Inserindo plans...');
-    const { error: planErr } = await supabase
-      .from('plans')
-      .upsert(DEFAULT_DATA.plans, { onConflict: 'name' });
-    if (planErr) throw planErr;
+    await replaceAll('plans', DEFAULT_DATA.plans);
 
     // 4. Methods
-    console.log('📚 Inserindo methods...');
-    const { error: methErr } = await supabase
-      .from('methods')
-      .upsert(DEFAULT_DATA.methods, { onConflict: 'title' });
-    if (methErr) throw methErr;
+    await replaceAll('methods', DEFAULT_DATA.methods);
 
     // 5. Reviews
-    console.log('⭐ Inserindo reviews...');
-    const { error: revErr } = await supabase
-      .from('reviews')
-      .upsert(DEFAULT_DATA.reviews, { onConflict: 'customer_name,game' });
-    if (revErr) throw revErr;
+    await replaceAll('reviews', DEFAULT_DATA.reviews);
 
     // 6. FAQ
-    console.log('❓ Inserindo FAQ...');
-    const { error: faqErr } = await supabase
-      .from('faq')
-      .upsert(DEFAULT_DATA.faq, { onConflict: 'question' });
-    if (faqErr) throw faqErr;
+    await replaceAll('faq', DEFAULT_DATA.faq);
 
     console.log('✅ Seed concluído com sucesso!');
     console.log('');
