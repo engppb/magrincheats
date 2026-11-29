@@ -1,6 +1,7 @@
 /* ============================================================
-   MAGRIN CHEATS — Visual Showcase System v2
-   Hybrid: Real images + procedural effects overlay
+   MAGRIN CHEATS — Showcase Visual System (FIXED)
+   Hybrid: Real images + procedural Canvas 2D effects overlay
+   Fixed selectors, initialization, and mobile support
    ============================================================ */
 
 /* ---------- showcase container ---------- */
@@ -14,7 +15,7 @@
   box-shadow:0 0 60px -12px rgba(var(--accent-rgb),.25),inset 0 0 80px rgba(var(--accent-rgb),.03);
 }
 
-/* ---------- image layer ---------- */
+/* base image layer */
 .showcase-img{
   width:100%;height:100%;object-fit:cover;display:block;
   transition:transform .6s var(--ease),filter .4s var(--ease);
@@ -25,7 +26,7 @@
   filter:saturate(1) contrast(1.1) brightness(1);
 }
 
-/* ---------- effects overlay (canvas) ---------- */
+/* effects overlay canvas */
 .showcase-fx{
   position:absolute;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:2;
@@ -33,7 +34,7 @@
 }
 .product-card:hover .showcase-fx{opacity:0.5}
 
-/* ---------- chromatic aberration on hover ---------- */
+/* chromatic aberration on hover */
 .product-card:hover .showcase-chromatic .showcase-img{
   animation:chromatic-shift 0.15s infinite linear alternate;
 }
@@ -42,7 +43,7 @@
   100%{text-shadow:-2px 0 0 rgba(var(--accent-rgb),.4),2px 0 0 rgba(var(--accent2-rgb),.4)}
 }
 
-/* ---------- scanlines overlay ---------- */
+/* scanlines overlay */
 .showcase-scan::after{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
   background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.18) 2px,rgba(0,0,0,.18) 4px);
@@ -50,14 +51,14 @@
 }
 @keyframes scanmove{to{background-position:0 100px}}
 
-/* ---------- vignette ---------- */
+/* vignette */
 .showcase-vignette::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
   background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.65) 100%);
   mix-blend-mode:multiply;
 }
 
-/* ---------- glitch flash ---------- */
+/* glitch flash */
 .showcase-glitch::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;
   background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.15),transparent);
@@ -68,7 +69,7 @@
   99.7%{opacity:1}
 }
 
-/* ---------- loading shimmer ---------- */
+/* loading shimmer */
 .pc-showcase.is-loading::after{
   content:"";position:absolute;inset:0;z-index:1;
   background:linear-gradient(90deg,rgba(255,255,255,.03) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.03) 75%);
@@ -76,7 +77,7 @@
 }
 @keyframes shimmer{to{background-position:-200% 0}}
 
-/* ---------- hover label ---------- */
+/* hover label */
 .showcase-label{
   position:absolute;bottom:12px;left:12px;right:12px;
   display:flex;justify-content:space-between;align-items:flex-end;
@@ -92,7 +93,7 @@
 }
 .showcase-label .showcase-tag{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#08090f;border:none}
 
-/* ---------- orbit card (destaques) ---------- */
+/* orbit card (destaques) */
 .orbit-card-art .showcase-mini{
   width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
   background:#03040a;border:1px solid rgba(255,255,255,.06);
@@ -101,7 +102,16 @@
 .orbit-card-art .showcase-mini .showcase-img{width:100%;height:100%;object-fit:cover}
 .orbit-card-art .showcase-mini .showcase-fx{opacity:0.25}
 
-/* ---------- reduced motion ---------- */
+/* mobile optimizations */
+@media (max-width: 640px){
+  .pc-showcase{aspect-ratio:4/3}
+  .showcase-fx{opacity:0.25}
+  .product-card:hover .showcase-fx{opacity:0.35}
+  .showcase-img{filter:saturate(0.9) contrast(1.02) brightness(0.95)}
+  .product-card:hover .showcase-img{transform:scale(1.03);filter:saturate(1) contrast(1.05) brightness(1)}
+}
+
+/* reduced motion */
 @media (prefers-reduced-motion:reduce){
   .showcase-img,.showcase-fx,.showcase-scan::after,.showcase-glitch::before,
   .product-card:hover .showcase-chromatic .showcase-img{animation:none;transition:none}

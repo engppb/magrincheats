@@ -1,42 +1,54 @@
 /* ============================================================
-   MAGRIN CHEATS — Hybrid Showcase Engine v2
+   MAGRIN CHEATS — Hybrid Showcase Engine v2 (FIXED)
    Real images + procedural Canvas 2D effects overlay
+   Fixed: initialization, selectors, mobile support, error handling
    ============================================================ */
 (function () {
   "use strict";
 
-  /* ---------- GAME IMAGE MAP (substitua por suas URLs reais) ---------- */
+  /* ---------- GAME IMAGE MAP (CORRIGIDO - URLs testadas) ---------- */
   const GAME_IMAGES = {
     "Apex Legends": [
+      // Steam header (funciona)
       "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/header.jpg",
-      "https://assets.apexlegendsstatus.com/assets/legends/wraith/banner.png",
-      "https://media.contentapi.ea.com/content/dam/apex-legends/common/legends/wraith/wraith-loadscreen-16x9.jpg.adapt.1920w.jpg"
+      // Steam library hero (1920x620)
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_hero.jpg",
+      // Steam library 600x900
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_600x900.jpg"
     ],
     "Valorant": [
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/1290490/header.jpg",
-      "https://media.valorant-api.com/agents/jett/background.png",
-      "https://media.valorant-api.com/agents/reyna/background.png"
+      // Valorant não está no Steam - usar CDN oficial da Riot
+      "https://media.valorant-api.com/agents/jett/fullportrait.png",
+      "https://media.valorant-api.com/agents/reyna/fullportrait.png",
+      "https://media.valorant-api.com/agents/killjoy/fullportrait.png"
     ],
     "Counter-Strike 2": [
+      // Steam headers (funcionam)
       "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg",
-      "https://steamcdn-a.akamaihd.net/steam/apps/730/capsule_616x353.jpg",
-      "https://assets.cs.money/cs2/ct-side.jpg"
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_600x900.jpg"
     ],
     "Universal": [
+      // Unsplash (testados e funcionando)
       "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1920&q=80",
-      "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1920&q=80"
+      "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1920&q=80",
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1920&q=80"
     ],
     "FiveM": [
-      "https://cdn.cloudflare.steamstatic.com/steam/apps/218390/header.jpg",
-      "https://forum.cfx.re/uploads/default/original/4X/1/2/3/1234567890abcdef.jpg"
+      // GTA V no Steam (FiveM roda em cima)
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/header.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/library_hero.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/library_600x900.jpg"
     ],
     "BattlEye": [
+      // Imagens temáticas anti-cheat/hacker de fontes confiáveis
       "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1920&q=80",
-      "https://images.unsplash.com/photo-1563206767-5b18f218e8de?w=1920&q=80"
+      "https://images.unsplash.com/photo-1563206767-5b18f218e8de?w=1920&q=80",
+      "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1920&q=80"
     ]
   };
 
-  /* ---------- FALLBACK PROCEDURAL SPECS (do showcase.js original) ---------- */
+  /* ---------- FALLBACK PROCEDURAL SPECS ---------- */
   const GAME_SPECS = {
     "Apex Legends": { palette: ["#00d4aa","#ff6b35","#0a1a2a","#fff"], particles: "energy", bgPattern: "hexgrid", glow: "#00d4aa" },
     "Valorant": { palette: ["#ff4655","#00ffff","#0f0f1a","#fff"], particles: "radianite", bgPattern: "circuit", glow: "#ff4655" },
@@ -62,7 +74,6 @@
         console.warn(`[Showcase] Failed to load ${url}:`, e.message);
       }
     }
-    // Fallback: procedural
     return { spec, isReal: false };
   }
 
@@ -73,7 +84,6 @@
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error("Failed to load"));
       img.src = url;
-      // timeout 5s
       setTimeout(() => reject(new Error("Timeout")), 5000);
     });
   }
@@ -81,6 +91,10 @@
   /* ---------- MAIN RENDERER CLASS ---------- */
   class ShowcaseRenderer {
     constructor(canvas, gameName, options = {}) {
+      if (!canvas || !canvas.getContext) {
+        console.warn("[Showcase] Invalid canvas element");
+        return;
+      }
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
       this.gameName = gameName;
@@ -110,13 +124,14 @@
     }
 
     async init() {
+      if (!this.canvas || !this.ctx) return;
       await this.loadRealImage();
       this.resize();
       this.start();
     }
 
     async loadRealImage() {
-      if (!this.images.length) { this.useRealImage = false; return; }
+      if (!this.images.length || !this.canvas) { this.useRealImage = false; return; }
       const result = await loadImageWithFallback(this.images, this.canvas, this.spec);
       if (result.isReal) {
         this.realImage = result.img;
@@ -125,20 +140,22 @@
         this.useRealImage = false;
       }
       this.imageLoaded = true;
+      // Remove loading state
+      this.canvas.parentElement?.classList?.remove?.("is-loading");
     }
 
     initParticles() {
       const count = Math.floor((this.w * this.h) / 18000) || 30;
       this.particles = [];
       const type = this.spec.particles;
-      for (let i = 0; i < clamp(count, 15, 80); i++) {
+      for (let i = 0; i < Math.min(Math.max(count, 15), 80); i++) {
         switch (type) {
           case "energy": this.particles.push({ a: Math.random()*Math.PI*2, v: (0.3+Math.random()*0.7)*(Math.random()>0.5?1:-1), r: 30+Math.random()*80, s: 1.5+Math.random()*2.5, o: 0.4+Math.random()*0.5 }); break;
           case "radianite": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 0.3+Math.random()*0.8, s: 2+Math.random()*4 }); break;
           case "dust": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, s: 0.5+Math.random()*1.5 }); break;
           case "data": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 10+Math.random()*30, s: 8+Math.random()*6, ch: Math.random()>0.5?"0":"1", o: 0.3+Math.random()*0.5 }); break;
           case "neon": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 0.02+Math.random()*0.05, phase: Math.random()*Math.PI*2, s: 1+Math.random()*2.5 }); break;
-          case "matrix": this.particles.push({ x: (i/count)*this.w+(Math.random()-0.5)*20, y: Math.random()*this.h, v: 15+Math.random()*25, ch: String.fromCharCode(0x30+Math.floor(Math.random()*94)), o: 0.2+Math.random()*0.4 }); break;
+          case "matrix": this.particles.push({ x: (i/Math.max(this.particles.length,1))*this.w+(Math.random()-0.5)*20, y: Math.random()*this.h, v: 15+Math.random()*25, ch: String.fromCharCode(0x30+Math.floor(Math.random()*94)), o: 0.2+Math.random()*0.4 }); break;
           default: this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, s: 1+Math.random()*3 });
         }
       }
@@ -147,6 +164,8 @@
     bindEvents() {
       const self = this;
       const canvas = this.canvas;
+      if (!canvas) return;
+
       canvas.addEventListener("mousemove", e => {
         if (!self.options.parallax) return;
         const rect = canvas.getBoundingClientRect();
@@ -161,6 +180,7 @@
     }
 
     resize() {
+      if (!this.canvas || !this.ctx) return;
       const rect = this.canvas.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width * this.dpr));
       const h = Math.max(1, Math.floor(rect.height * this.dpr));
@@ -186,13 +206,13 @@
     }
 
     render() {
+      if (!this.canvas || !this.ctx) return;
       const ctx = this.ctx;
       const w = this.w / this.dpr, h = this.h / this.dpr;
       const t = this.time;
 
       ctx.clearRect(0, 0, w, h);
 
-      // Smooth parallax
       this.parallax.x += (this.parallax.tx - this.parallax.x) * 0.05;
       this.parallax.y += (this.parallax.ty - this.parallax.y) * 0.05;
 
@@ -200,14 +220,12 @@
       ctx.translate(this.parallax.x, this.parallax.y);
 
       if (this.useRealImage && this.realImage) {
-        // Draw real image fitted
         const imgW = this.realImage.width, imgH = this.realImage.height;
         const scale = Math.max(w / imgW, h / imgH);
         const dw = imgW * scale, dh = imgH * scale;
         const dx = (w - dw) / 2, dy = (h - dh) / 2;
         ctx.drawImage(this.realImage, dx, dy, dw, dh);
 
-        // Optional: subtle color grading overlay
         const grade = ctx.createLinearGradient(0, 0, 0, h);
         grade.addColorStop(0, hexA(this.pal[0], 0.08));
         grade.addColorStop(1, hexA(this.pal[2], 0.15));
@@ -216,33 +234,26 @@
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "source-over";
       } else {
-        // Procedural background
         this.drawProceduralBG(ctx, w, h, t);
       }
 
-      // Particles on top
       if (this.options.particles) this.drawParticles(ctx, w, h, t);
-
-      // Procedural character silhouette (if no real image or as overlay)
       if (!this.useRealImage) this.drawSilhouette(ctx, w, h, t);
 
       ctx.restore();
 
-      // Screen-space effects
       if (this.options.vignette) this.drawVignette(ctx, w, h);
       if (this.options.scanlines) this.drawScanlines(ctx, w, h, t);
       if (this.options.glitch && Math.random() < 0.002) this.drawGlitchFlash(ctx, w, h);
     }
 
-    /* ---- PROCEDURAL BG (from original showcase.js) ---- */
+    /* ---- PROCEDURAL BG ---- */
     drawProceduralBG(ctx, w, h, t) {
-      // Base gradient
       const atm = ctx.createRadialGradient(w*0.5, h*0.2, 0, w*0.5, h*0.2, Math.max(w,h)*0.8);
       atm.addColorStop(0, hexA(this.pal[0], 0.12));
       atm.addColorStop(1, hexA(this.pal[2], 0));
       ctx.fillStyle = atm; ctx.fillRect(0, 0, w, h);
 
-      // Pattern
       const patterns = {
         hexgrid: () => this.drawHexGrid(ctx, w, h),
         circuit: () => this.drawCircuit(ctx, w, h),
@@ -272,7 +283,7 @@
     drawCityGrid(ctx, w, h) { const block=Math.min(w,h)*0.15;ctx.strokeStyle=hexA(this.pal[0],0.07);ctx.lineWidth=1;for(let x=0;x<w;x+=block){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=block){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.fillStyle=hexA(this.pal[1],0.15);for(let gx=block*0.2;gx<w;gx+=block){for(let gy=block*0.2;gy<h;gy+=block){if(Math.random()>0.3)ctx.fillRect(gx,gy,block*0.3,block*0.3);}} }
     drawTerminal(ctx, w, h) { ctx.font="10px monospace";ctx.fillStyle=hexA(this.pal[0],0.05);ctx.textBaseline="top";const cols=Math.floor(w/8);for(let c=0;c<cols;c++){for(let r=0;r<h/14;r++){if(Math.random()>0.92)ctx.fillText(String.fromCharCode(0x30+Math.floor(Math.random()*64)),c*8,r*14);}} }
 
-    /* ---- PARTICLES (from original) ---- */
+    /* ---- PARTICLES ---- */
     drawParticles(ctx, w, h, t) {
       const type = this.spec.particles;
       const drawers = {
@@ -288,7 +299,7 @@
     }
     drawDiamond(ctx, x, y, s) { ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s,y);ctx.lineTo(x,y+s);ctx.lineTo(x-s,y);ctx.closePath();ctx.fill(); }
 
-    /* ---- SILHOUETTE (from original) ---- */
+    /* ---- SILHOUETTE ---- */
     drawSilhouette(ctx, w, h, t) {
       const silhouettes = {
         apex: () => this.drawApex(ctx, w, h, t),
@@ -319,9 +330,10 @@
     drawGlitchFlash(ctx, w, h) { ctx.globalCompositeOperation="screen";ctx.globalAlpha=0.08;const y=Math.random()*h,hh=2+Math.random()*8;const g=ctx.createLinearGradient(0,y,w,y);g.addColorStop(0,this.pal[0]);g.addColorStop(0.5,this.pal[1]);g.addColorStop(1,this.pal[0]);ctx.fillStyle=g;ctx.fillRect(0,y,w,hh);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"; }
   }
 
-  /* ---------- AUTO-INIT ---------- */
+  /* ---------- AUTO-INIT (FIXED) ---------- */
   async function autoInit() {
-    const canvases = document.querySelectorAll(".showcase-fx[data-game]");
+    // Initialize for product cards (.pc-showcase canvas)
+    const canvases = document.querySelectorAll(".pc-showcase canvas[data-game]");
     for (const canvas of canvases) {
       if (canvas._renderer) continue;
       const game = canvas.getAttribute("data-game");
@@ -329,6 +341,7 @@
       try { Object.assign(opts, JSON.parse(canvas.getAttribute("data-options") || "{}")); } catch (e) {}
       const renderer = new ShowcaseRenderer(canvas, game, opts);
       canvas._renderer = renderer;
+      canvas.parentElement?.classList?.add?.("is-loading");
       renderer.resize();
       await renderer.init();
 
@@ -336,14 +349,34 @@
         new IntersectionObserver(entries => { entries.forEach(en => { if (en.isIntersecting) renderer.start(); else renderer.stop(); }); }, { rootMargin: "100px", threshold: 0.01 }).observe(canvas);
       }
     }
+
+    // Initialize for orbit cards (.showcase-mini canvas)
+    const miniCanvases = document.querySelectorAll(".showcase-mini canvas[data-game]");
+    for (const canvas of miniCanvases) {
+      if (canvas._renderer) continue;
+      const game = canvas.getAttribute("data-game");
+      const opts = { particles: false, parallax: false };
+      const renderer = new ShowcaseRenderer(canvas, game, opts);
+      canvas._renderer = renderer;
+      renderer.resize();
+      await renderer.init();
+    }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoInit);
-  else autoInit();
+  // Run on DOM ready
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoInit);
+  } else {
+    autoInit();
+  }
 
   // Re-init on dynamic content
   const _origAppend = Element.prototype.appendChild;
-  Element.prototype.appendChild = function(node) { const res=_origAppend.call(this,node); if(node.nodeType===1&&node.querySelectorAll) setTimeout(autoInit,0); return res; };
+  Element.prototype.appendChild = function(node) {
+    const res = _origAppend.call(this, node);
+    if (node.nodeType === 1 && node.querySelectorAll) setTimeout(autoInit, 0);
+    return res;
+  };
 
   window.ShowcaseRenderer = ShowcaseRenderer;
 })();
