@@ -81,13 +81,27 @@
     if (featured.length < 3) featured = d.products.slice(0, 6);
 
     orbit.innerHTML = featured.map(function (p) {
+      var imgs = [];
+      if (window.Showcase && window.Showcase.resolveImages) {
+        imgs = window.Showcase.resolveImages({
+          id: p.id,
+          game: p.game,
+          category: p.cat,
+          images: p.images || []
+        }) || [];
+      } else if (p.images && p.images.length) {
+        imgs = p.images;
+      }
       return (
         '<article class="orbit-card">' +
           '<div class="orbit-card-top">' +
             '<span class="tag cat">' + esc(p.cat) + "</span>" +
             (p.badge ? '<span class="tag hot">' + esc(p.badge) + "</span>" : "") +
           "</div>" +
-          '<div class="orbit-card-art"><div class="glyph">' + ico(p.icon || "bolt") + "</div></div>" +
+          '<div class="orbit-card-showcase pc-showcase" data-game="' + esc(p.game) + '" data-images="' + esc(JSON.stringify(imgs)) + '">' +
+            '<img class="showcase-img" alt="' + esc(p.name + " — " + p.game) + '" loading="lazy" decoding="async">' +
+            '<canvas class="showcase-fx" data-game="' + esc(p.game) + '" aria-hidden="true"></canvas>' +
+          "</div>" +
           '<div class="orbit-card-bottom">' +
             "<h4>" + esc(p.name) + "</h4>" +
             "<p>" + esc(p.game) + "</p>" +
@@ -136,6 +150,11 @@
     var prev = $("#orbitPrev"), next = $("#orbitNext");
     if (prev) prev.addEventListener("click", function () { target -= 360 / n; }, sig);
     if (next) next.addEventListener("click", function () { target += 360 / n; }, sig);
+
+    // Initialize showcase images + FX canvas (same as catalog)
+    if (window.Showcase && window.Showcase.mountAll) {
+      window.Showcase.mountAll(orbit);
+    }
 
     // pausa quando fora da viewport
     if ("IntersectionObserver" in window) {
