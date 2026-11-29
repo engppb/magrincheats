@@ -50,6 +50,15 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm12 0h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5-6l8.5 6-8.5 6V0z" fill="currentColor"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zm-3.5-6l-8.5 6 8.5 6V0z" fill="currentColor"/></symbol>
+  <symbol id="i-volume-high" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" fill="currentColor"/></symbol>
+  <symbol id="i-volume-low" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z" fill="currentColor"/></symbol>
+  <symbol id="i-volume-mute" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3z" fill="currentColor"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M17 10l-5 5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <!-- ============ TEXTURE BACKGROUND (Image 3) ============ -->
@@ -346,9 +355,48 @@
 <!-- ============ TOAST ============ -->
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
+<!-- ============ MUSIC PLAYER ============ -->
+<div class="music-player" id="musicPlayer" aria-label="Player de música">
+  <div class="music-player-inner">
+    <div class="music-visualizer" aria-hidden="true">
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+    </div>
+    <div class="music-info">
+      <span class="music-title" id="musicTitle">Carregando...</span>
+      <span class="music-artist" id="musicArtist">MAGRIN CHEATS</span>
+    </div>
+    <div class="music-controls">
+      <button class="music-btn" id="musicPrev" aria-label="Anterior" title="Anterior"><svg class="ico"><use href="#i-skip-back"/></svg></button>
+      <button class="music-btn music-play" id="musicPlayPause" aria-label="Reproduzir" title="Play/Pause"><svg class="ico"><use href="#i-play"/></svg></button>
+      <button class="music-btn" id="musicNext" aria-label="Próxima" title="Próxima"><svg class="ico"><use href="#i-skip-forward"/></svg></button>
+    </div>
+    <div class="music-volume">
+      <svg class="ico vol-icon" id="volIcon"><use href="#i-volume-high"/></svg>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.3" aria-label="Volume">
+      <svg class="ico vol-icon" id="volIconMax"><use href="#i-volume-high"/></svg>
+    </div>
+    <div class="music-progress" id="musicProgress" role="slider" aria-label="Progresso" tabindex="0">
+      <div class="progress-bar" id="progressBar"></div>
+      <span class="progress-time" id="progressTime">0:00 / 0:00</span>
+    </div>
+  </div>
+  <button class="music-toggle" id="musicToggle" aria-label="Expandir player" title="Expandir/Colapsar"><svg class="ico"><use href="#i-chevron-up"/></svg></button>
+</div>
+
+<!-- YouTube IFrame API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>
 <script src="js/showcase.js"></script>
 <script src="js/main.js"></script>
+<script src="js/music-player.js"></script>
 </body>
 </html>
