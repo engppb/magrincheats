@@ -1,6 +1,6 @@
 /* ============================================================
-   MAGRIN CHEATS — Visual Showcase System
-   Game-specific procedural character art with pro effects
+   MAGRIN CHEATS — Visual Showcase System v2
+   Hybrid: Real images + procedural effects overlay
    ============================================================ */
 
 /* ---------- showcase container ---------- */
@@ -14,120 +14,74 @@
   box-shadow:0 0 60px -12px rgba(var(--accent-rgb),.25),inset 0 0 80px rgba(var(--accent-rgb),.03);
 }
 
-/* base canvas */
-.showcase-canvas{width:100%;height:100%;display:block;touch-action:none}
-
-/* depth layers */
-.showcase-layers{position:absolute;inset:0;overflow:hidden}
-.showcase-layer{
-  position:absolute;width:120%;height:120%;top:-10%;left:-10%;
-  background-size:cover;background-position:center;
-  filter:blur(0.5px);will-change:transform;opacity:0.9;
+/* ---------- image layer ---------- */
+.showcase-img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .6s var(--ease),filter .4s var(--ease);
+  filter:saturate(0.85) contrast(1.05) brightness(0.92);
+}
+.product-card:hover .showcase-img{
+  transform:scale(1.06);
+  filter:saturate(1) contrast(1.1) brightness(1);
 }
 
-/* ---------- GAME PALETTES ---------- */
-:root{
-  /* Apex - teal/orange */
-  --gx-apex-1:#00d4aa;--gx-apex-2:#ff6b35;--gx-apex-3:#0a1a2a;--gx-apex-4:#fff;
-  /* Valorant - red/cyan */
-  --gx-valorant-1:#ff4655;--gx-valorant-2:#00ffff;--gx-valorant-3:#0f0f1a;--gx-valorant-4:#fff;
-  /* CS2 - gold/dark */
-  --gx-cs2-1:#ffc72c;--gx-cs2-2:#1a1a2e;--gx-cs2-3:#0d0d15;--gx-cs2-4:#fff;
-  /* Universal/HWID - violet/cyan */
-  --gx-uni-1:#a855f7;--gx-uni-2:#22d3ee;--gx-uni-3:#0c0518;--gx-uni-4:#fff;
-  /* FiveM - pink/purple */
-  --gx-fivem-1:#ec4899;--gx-fivem-2:#8b5cf6;--gx-fivem-3:#1a0a1e;--gx-fivem-4:#fff;
-  /* BattlEye - green/amber */
-  --gx-be-1:#22c55e;--gx-be-2:#f59e0b;--gx-be-3:#051a0a;--gx-be-4:#fff;
-  /* Methods - blue/indigo */
-  --gx-method-1:#3b82f6;--gx-method-2:#6366f1;--gx-method-3:#081028;--gx-method-4:#fff;
+/* ---------- effects overlay (canvas) ---------- */
+.showcase-fx{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:2;
+  opacity:0.35;transition:opacity .4s var(--ease);
+}
+.product-card:hover .showcase-fx{opacity:0.5}
+
+/* ---------- chromatic aberration on hover ---------- */
+.product-card:hover .showcase-chromatic .showcase-img{
+  animation:chromatic-shift 0.15s infinite linear alternate;
+}
+@keyframes chromatic-shift{
+  0%{text-shadow:2px 0 0 rgba(var(--accent-rgb),.4),-2px 0 0 rgba(var(--accent2-rgb),.4)}
+  100%{text-shadow:-2px 0 0 rgba(var(--accent-rgb),.4),2px 0 0 rgba(var(--accent2-rgb),.4)}
 }
 
-/* ---------- SHADER EFFECTS (CSS fallback) ---------- */
-.showcase-glitch::before,
-.showcase-glitch::after{
-  content:"";position:absolute;inset:0;background:inherit;
-  clip-path:inset(0 0 0 0);opacity:0.15;pointer-events:none;
-}
-.showcase-glitch::before{
-  animation:glitch-h 3.2s infinite linear alternate-reverse;
-  transform:translateX(-2px);mix-blend-mode:screen;
-}
-.showcase-glitch::after{
-  animation:glitch-v 2.8s infinite linear alternate;
-  transform:translateX(2px);mix-blend-mode:multiply;
-}
-@keyframes glitch-h{
-  0%,100%{clip-path:inset(12% 0 78% 0);transform:translateX(-2px)}
-  20%{clip-path:inset(45% 0 32% 0);transform:translateX(1px)}
-  40%{clip-path:inset(3% 0 92% 0);transform:translateX(-3px)}
-  60%{clip-path:inset(67% 0 18% 0);transform:translateX(2px)}
-  80%{clip-path:inset(89% 0 4% 0);transform:translateX(-1px)}
-}
-@keyframes glitch-v{
-  0%,100%{clip-path:inset(0 15% 0 60%);transform:translateX(2px)}
-  25%{clip-path:inset(0 40% 0 10%);transform:translateX(-2px)}
-  50%{clip-path:inset(0 5% 0 85%);transform:translateX(3px)}
-  75%{clip-path:inset(0 70% 0 20%);transform:translateX(-1px)}
-}
-
-/* scanlines overlay */
+/* ---------- scanlines overlay ---------- */
 .showcase-scan::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
   background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.18) 2px,rgba(0,0,0,.18) 4px);
-  opacity:0.6;mix-blend-mode:overlay;
-  animation:scanmove 8s linear infinite;
+  opacity:0.4;mix-blend-mode:overlay;animation:scanmove 8s linear infinite;
 }
 @keyframes scanmove{to{background-position:0 100px}}
 
-/* vignette */
+/* ---------- vignette ---------- */
 .showcase-vignette::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.7) 100%);
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.65) 100%);
   mix-blend-mode:multiply;
 }
 
-/* chromatic aberration on hover */
-.product-card:hover .showcase-chromatic .showcase-layer:nth-child(1){transform:translateX(-1.5px) scale(1.02);filter:blur(0.8px)}
-.product-card:hover .showcase-chromatic .showcase-layer:nth-child(2){transform:translateX(1.5px) scale(1.02);filter:blur(0.8px)}
-.product-card:hover .showcase-chromatic .showcase-layer:nth-child(3){transform:scale(1.01)}
-
-/* pulse glow */
-@keyframes pulse-glow{
-  0%,100%{box-shadow:0 0 40px -10px var(--glow-color),0 0 80px -20px var(--glow-color)}
-  50%{box-shadow:0 0 60px -5px var(--glow-color),0 0 120px -10px var(--glow-color)}
+/* ---------- glitch flash ---------- */
+.showcase-glitch::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.15),transparent);
+  animation:glitch-flash 4s infinite linear;
+}
+@keyframes glitch-flash{
+  0%,99.5%,100%{opacity:0}
+  99.7%{opacity:1}
 }
 
-/* ---------- ORBIT CARD SHOWCASE ---------- */
-.orbit-card-art .showcase-mini{
-  width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
-  background:#03040a;border:1px solid rgba(255,255,255,.06);
-  position:relative;
-}
-.orbit-card-art .showcase-mini canvas{width:100%;height:100%}
-
-/* ---------- REDUCED MOTION ---------- */
-@media (prefers-reduced-motion:reduce){
-  .showcase-glitch::before,.showcase-glitch::after,
-  .showcase-scan::after{animation:none;display:none}
-  .showcase-layer{transition:none !important;transform:none !important}
-}
-
-/* ---------- LOADING STATE ---------- */
+/* ---------- loading shimmer ---------- */
 .pc-showcase.is-loading::after{
-  content:"";position:absolute;inset:0;
+  content:"";position:absolute;inset:0;z-index:1;
   background:linear-gradient(90deg,rgba(255,255,255,.03) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.03) 75%);
   background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite;
 }
 @keyframes shimmer{to{background-position:-200% 0}}
 
-/* ---------- HOVER REVEAL TEXT ---------- */
+/* ---------- hover label ---------- */
 .showcase-label{
   position:absolute;bottom:12px;left:12px;right:12px;
   display:flex;justify-content:space-between;align-items:flex-end;
   pointer-events:none;opacity:0;transform:translateY(10px);
-  transition:opacity .3s var(--ease),transform .3s var(--ease);
-  z-index:10;
+  transition:opacity .3s var(--ease),transform .3s var(--ease);z-index:10;
 }
 .product-card:hover .showcase-label{opacity:1;transform:none}
 .showcase-label span{
@@ -137,3 +91,19 @@
   background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1);
 }
 .showcase-label .showcase-tag{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#08090f;border:none}
+
+/* ---------- orbit card (destaques) ---------- */
+.orbit-card-art .showcase-mini{
+  width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
+  background:#03040a;border:1px solid rgba(255,255,255,.06);
+  position:relative;
+}
+.orbit-card-art .showcase-mini .showcase-img{width:100%;height:100%;object-fit:cover}
+.orbit-card-art .showcase-mini .showcase-fx{opacity:0.25}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  .showcase-img,.showcase-fx,.showcase-scan::after,.showcase-glitch::before,
+  .product-card:hover .showcase-chromatic .showcase-img{animation:none;transition:none}
+  .showcase-scan::after,.showcase-glitch::before{display:none}
+}
