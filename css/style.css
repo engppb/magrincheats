@@ -174,7 +174,7 @@ p{margin:0}
 .preloader-logo{
   position:relative;width:120px;height:120px;z-index:2;
   border-radius:28px;
-  background:url('/assets/img-1-icon.jpg') center/cover no-repeat;
+  background:url('/assets/logo-icon.jpg') center/cover no-repeat;
   box-shadow:
     0 0 0 2px rgba(var(--accent-rgb),.45),
     0 0 0 6px rgba(255,255,255,.06),
