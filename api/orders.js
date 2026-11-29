@@ -135,7 +135,6 @@ export default async function handler(req, res) {
     return res.status(201).json({
       order_id: order.id,
       total,
-      is_test: isTest,
       status: order.status,
       is_test: isTest,
       schema_migration: schemaMigrated,

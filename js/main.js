@@ -842,20 +842,29 @@
             is_test: isTestMode
           })
         })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+            if (!data.order_id) throw new Error("Resposta inválida do servidor");
+            return data;
+          });
+        })
         .then(function (data) {
           checkout.disabled = false;
           checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
-          
+
+          Store.clearCart();
+          renderCart();
+
           if (data.is_test) {
             // Test mode success
-            toast("✅ Pedido de teste enviado! Verifique o Discord.", 5000);
+            toast("Pedido de teste enviado. Verifique o Discord.", 5000);
             console.log("Test order:", data);
           } else {
             // Normal mode success
-            toast("✅ Pedido criado! Processando no Discord...", 5000);
+            toast("Pedido criado. Processando no Discord...", 5000);
             console.log("Order created:", data);
-            
+
             // Open Discord for normal orders
             if (d.site.discord) {
               setTimeout(function() {
@@ -868,7 +877,7 @@
           checkout.disabled = false;
           checkout.textContent = isTestMode ? "Finalizar Teste" : "Finalizar no Discord";
           console.error("Order error:", err);
-          toast("Erro ao processar pedido. Tente novamente.");
+          toast("Erro ao processar pedido: " + (err.message || "tente novamente."));
         });
       });
     }
