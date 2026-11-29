@@ -4,6 +4,11 @@
   "outputDirectory": ".",
   "devCommand": "python -m http.server 8080",
   "installCommand": "npm install",
+  "functions": {
+    "api/orders.js": { "includeFiles": "lib/**" },
+    "api/verify.js": { "includeFiles": "lib/**" },
+    "api/webhook.js": { "includeFiles": "lib/**" }
+  },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },

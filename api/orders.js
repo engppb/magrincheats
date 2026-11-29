@@ -2,7 +2,7 @@
 // MAGRIN CHEATS — API: Create Order (com modo teste)
 // POST /api/orders
 // ============================================================
-import { supabase } from '../_lib/supabase.js';
+import { supabase } from '../lib/supabase.js';
 
 function isSchemaMismatch(err) {
   if (!err) return false;

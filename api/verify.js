@@ -2,7 +2,7 @@
 // MAGRIN CHEATS — API: License Verification (Loader endpoint)
 // GET /api/verify?key=...&hwid=...&product=...
 // ============================================================
-import { supabase } from '../_lib/supabase.js';
+import { supabase } from '../lib/supabase.js';
 
 export default async function handler(req, res) {
   // No CORS for loader security - same origin only

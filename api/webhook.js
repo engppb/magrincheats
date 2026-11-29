@@ -2,7 +2,7 @@
 // MAGRIN CHEATS — API: Payment Webhooks
 // POST /api/webhook/stripe | /api/webhook/mercadopago | /api/webhook/crypto
 // ============================================================
-import { supabase } from '../_lib/supabase.js';
+import { supabase } from '../lib/supabase.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
