@@ -41,7 +41,7 @@
   "crons": [
     {
       "path": "/api/cron/sync-builds",
-      "schedule": "0 */6 * * *"
+      "schedule": "0 8 * * *"
     }
   ]
 }
