@@ -1,11 +1,15 @@
 // ============================================================
-// MAGRIN CHEATS — API: Public Catalog
+// MAGRIN CHEATS — API: Catalog (Direct SQL - No RPC)
 // GET /api/catalog
 // ============================================================
-import { supabase } from '../js/supabase-client.js';
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = 'https://wgkipqcgxgnhwhgjwjwu.supabase.co';
+const supabaseAnonKey = 'sb_publishable_O1VdBAkOqUAX_JtzNqq4Nw_Xa65k_NU';
+
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export default async function handler(req, res) {
-  // CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -16,14 +20,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Try RPC first (fastest)
-    const { data, error } = await supabase.rpc('get_active_catalog');
-    if (!error && data) {
-      return res.status(200).json(data);
-    }
-
-    // Fallback: manual queries
-    const [site, products, plans, methods, reviews, faq] = await Promise.all([
+    // Fetch all data in parallel
+    const [
+      { data: site, error: siteErr },
+      { data: products, error: prodErr },
+      { data: plans, error: plansErr },
+      { data: methods, error: methodsErr },
+      { data: reviews, error: reviewsErr },
+      { data: faq, error: faqErr }
+    ] = await Promise.all([
       supabase.from('site_config').select('*').limit(1).single(),
       supabase.from('products').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('plans').select('*').eq('is_active', true).order('sort_order'),
@@ -32,24 +37,42 @@ export default async function handler(req, res) {
       supabase.from('faq').select('*').eq('is_active', true).order('sort_order')
     ]);
 
+    if (siteErr) throw siteErr;
+    if (prodErr) throw prodErr;
+    if (plansErr) throw plansErr;
+    if (methodsErr) throw methodsErr;
+    if (reviewsErr) throw reviewsErr;
+    if (faqErr) throw faqErr;
+
+    // Calculate stats
+    const { count: customerCount } = await supabase
+      .from('licenses')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_active', true);
+
+    const avgRating = products.length > 0
+      ? (products.reduce((sum, p) => sum + (p.rating || 0), 0) / products.length).toFixed(1)
+      : 0;
+
     const stats = {
-      customers: (await supabase.from('licenses').select('id', { count: 'exact' }).eq('is_active', true)).count || 0,
+      customers: customerCount || 0,
       uptime: '98.7%',
-      rating: products.data?.reduce((a, b) => a + (b.rating || 0), 0) / (products.data?.length || 1) || 0,
+      rating: parseFloat(avgRating),
       support_time: '< 2h'
     };
 
     return res.status(200).json({
-      site: site.data,
-      products: products.data || [],
-      plans: plans.data || [],
-      methods: methods.data || [],
-      reviews: reviews.data || [],
-      faq: faq.data || [],
+      site: site || {},
+      products: products || [],
+      plans: plans || [],
+      methods: methods || [],
+      reviews: reviews || [],
+      faq: faq || [],
       stats
     });
+
   } catch (err) {
     console.error('Catalog API error:', err);
-    return res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: 'Internal server error', detail: err.message });
   }
 }
