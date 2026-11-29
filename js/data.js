@@ -28,36 +28,42 @@ window.MAGRIN_DEFAULT = {
       id: "p1", name: "Apex Predator", game: "Apex Legends", cat: "Cheat",
       price: 79.9, old: 119.9, badge: "TOP", status: "UNDETECTED", rating: 4.9,
       icon: "bolt", featured: true,
+      banner: "/assets/img-2-banner.jpg",
       features: ["Aimbot com humanização", "ESP / Wallhack completo", "Spoofer de HWID incluso", "Updates semanais"]
     },
     {
       id: "p2", name: "Valorant Nightfall", game: "Valorant", cat: "Bypass",
       price: 149.9, old: 199.9, badge: "", status: "UPDATED", rating: 4.8,
       icon: "shield", featured: true,
+      banner: "/assets/img-1-icon.jpg",
       features: ["Bypass Vanguard TPM", "Loader próprio", "Suporte a Win 10/11", "Reposição em 24h"]
     },
     {
       id: "p3", name: "HWID Ghost", game: "Universal", cat: "Spoofer",
       price: 89.9, old: 0, badge: "TOP", status: "UNDETECTED", rating: 4.9,
       icon: "cpu", featured: true,
+      banner: "/assets/img-3-texture.jpg",
       features: ["Spoof de disco, MAC e SMBIOS", "Persistente após reboot", "Sem driver extra", "Compatível com EAC/BE"]
     },
     {
       id: "p4", name: "EAC Kernel Bypass", game: "Universal", cat: "Bypass",
       price: 179.9, old: 0, badge: "", status: "BETA", rating: 4.7,
       icon: "lock", featured: true,
+      banner: "/assets/img-2-banner.jpg",
       features: ["Bypass em nível kernel", "Assinatura rotativa", "Anti-screenshot", "Canal de update dedicado"]
     },
     {
       id: "p5", name: "CS2 Phantom", game: "Counter-Strike 2", cat: "Cheat",
       price: 69.9, old: 99.9, badge: "", status: "UNDETECTED", rating: 4.8,
       icon: "eye", featured: true,
+      banner: "/assets/img-1-icon.jpg",
       features: ["Aimbot RCS + trigger", "ESP com skeleton", "Radar hack", "Configs prontas por mapa"]
     },
     {
       id: "p6", name: "FiveM Reborn", game: "FiveM", cat: "Cheat",
       price: 59.9, old: 0, badge: "", status: "UPDATED", rating: 4.6,
       icon: "key", featured: true,
+      banner: "/assets/img-3-texture.jpg",
       features: ["Menu completo", "Godmode e teleport", "Spawn de veículos", "Anti-detecção de servidor"]
     },
     {
