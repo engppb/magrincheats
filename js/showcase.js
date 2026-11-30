@@ -152,6 +152,11 @@
       this.time = 0;
       this.running = false;
       this.raf = null;
+      
+      // Detect if inside orbit carousel
+      this.isOrbit = canvas.closest('.orbit-card') !== null;
+      
+      // Base DPR
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.w = 0; this.h = 0;
       this.particles = [];
@@ -169,6 +174,19 @@
         image: true,
         procedural: true
       }, options);
+      
+      // Orbit-specific optimizations
+      if (this.isOrbit) {
+        this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        this.options.glitch = false;
+        this.options.vignette = false;
+        this.options.scanlines = false;
+        this.options.chromatic = false;
+        this.maxParticles = 30;
+      } else {
+        this.maxParticles = 80;
+      }
+      
       this.initParticles();
       this.bindEvents();
     }
@@ -199,7 +217,8 @@
       const count = Math.floor((this.w * this.h) / 18000) || 30;
       this.particles = [];
       const type = this.spec.particles;
-      for (let i = 0; i < Math.min(Math.max(count, 15), 80); i++) {
+      const maxP = this.maxParticles || 80;
+      for (let i = 0; i < Math.min(Math.max(count, 15), maxP); i++) {
         switch (type) {
           case "energy": this.particles.push({ a: Math.random()*Math.PI*2, v: (0.3+Math.random()*0.7)*(Math.random()>0.5?1:-1), r: 30+Math.random()*80, s: 1.5+Math.random()*2.5, o: 0.4+Math.random()*0.5 }); break;
           case "radianite": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 0.3+Math.random()*0.8, s: 2+Math.random()*4 }); break;
@@ -296,6 +315,9 @@
       if (this.options.vignette) this.drawVignette(ctx, w, h);
       if (this.options.scanlines) this.drawScanlines(ctx, w, h, t);
       if (this.options.glitch && Math.random() < 0.002) this.drawGlitchFlash(ctx, w, h);
+      
+      // Skip chromatic aberration in orbit (handled via options.chromatic)
+      // if (this.options.chromatic) this.drawChromaticAberration(ctx, w, h);
     }
 
     /* ---- PROCEDURAL BG ---- */
@@ -424,12 +446,15 @@
     if (container.querySelector(".showcase-img")) opts.image = false;
     if (canvas.getAttribute("data-procedural") === "1" || container.classList.contains("showcase-empty")) opts.procedural = true;
 
+    // Skip heavy observers in orbit carousel
+    const isOrbit = container.closest('#orbit') !== null;
+
     const renderer = new ShowcaseRenderer(canvas, game, opts);
     canvas._renderer = renderer;
     renderer.resize();
     renderer.init();
 
-    if ("IntersectionObserver" in window) {
+    if ("IntersectionObserver" in window && !isOrbit) {
       const io = new IntersectionObserver((entries) => {
         entries.forEach((en) => { en.isIntersecting ? renderer.start() : renderer.stop(); });
       }, { rootMargin: "120px", threshold: 0.01 });

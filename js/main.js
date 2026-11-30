@@ -123,14 +123,50 @@
     });
 
     var rot = 0, target = 0, dragging = false, hovering = false, lastX = 0, raf = null;
+    var lastVisibilityCheck = 0;
 
     function frame() {
       if (!dragging && !hovering) target += 0.055;
       rot += (target - rot) * 0.09;
       orbit.style.transform = "translateZ(-40px) rotateY(" + rot + "deg)";
+
+      // Throttle visibility check to ~10fps (every 100ms) to reduce overhead
+      var now = performance.now();
+      if (now - lastVisibilityCheck > 100) {
+        lastVisibilityCheck = now;
+        updateOrbitCardVisibility();
+      }
+
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
+
+    // Pause/resume showcase renderers based on card facing direction
+    function updateOrbitCardVisibility() {
+      var cards = $$(".orbit-card", orbit);
+      cards.forEach(function (card) {
+        var canvas = card.querySelector("canvas.showcase-fx");
+        var renderer = canvas?._renderer;
+        if (!renderer) return;
+
+        // Get card's current rotateY from its transform
+        var cardTransform = card.style.transform || "";
+        var match = cardTransform.match(/rotateY\(([-\d.]+)deg/);
+        var cardRotY = match ? parseFloat(match[1]) : 0;
+
+        // Card faces camera when (orbitRotY + cardRotY) % 360 ≈ 0° or 360°
+        // i.e., card is "front-facing" within ±70° cone
+        var combined = (rot + cardRotY) % 360;
+        if (combined < 0) combined += 360;
+        var isFrontFacing = combined < 70 || combined > 290;
+
+        if (isFrontFacing) {
+          renderer.start();
+        } else {
+          renderer.stop();
+        }
+      });
+    }
 
     orbit.addEventListener("pointerdown", function (e) {
       dragging = true; lastX = e.clientX; orbit.classList.add("is-dragging");
