@@ -505,6 +505,36 @@
       g.addColorStop(1, "rgba(0,0,0,0.3)");
       return g; 
     }
+    drawScanlines(ctx, w, h, t) { 
+      ctx.globalCompositeOperation = "overlay"; 
+      ctx.globalAlpha = 0.35; 
+      const spacing = 3; 
+      const offset = (t * 40) % spacing; 
+      ctx.strokeStyle = "rgba(0,0,0,0.6)"; 
+      ctx.lineWidth = 1; 
+      ctx.beginPath(); 
+      for (let y = -spacing + offset; y < h; y += spacing) { 
+        ctx.moveTo(0, y); 
+        ctx.lineTo(w, y); 
+      } 
+      ctx.stroke(); 
+      ctx.globalAlpha = 1; 
+      ctx.globalCompositeOperation = "source-over"; 
+    }
+    drawGlitchFlash(ctx, w, h) { 
+      ctx.globalCompositeOperation = "screen"; 
+      ctx.globalAlpha = 0.08; 
+      const y = Math.random() * h; 
+      const hh = 2 + Math.random() * 8; 
+      const g = ctx.createLinearGradient(0, y, w, y); 
+      g.addColorStop(0, this.pal[0]); 
+      g.addColorStop(0.5, this.pal[1]); 
+      g.addColorStop(1, this.pal[0]); 
+      ctx.fillStyle = g; 
+      ctx.fillRect(0, y, w, hh); 
+      ctx.globalAlpha = 1; 
+      ctx.globalCompositeOperation = "source-over"; 
+    }
   }
 
   /* ---------- MOUNT (idempotent, no prototype monkeypatch) ---------- */
