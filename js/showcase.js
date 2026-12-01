@@ -30,34 +30,40 @@
     ]
   };
 
-  /* ---------- PER-PRODUCT IMAGE OVERRIDES (ids reais do catálogo) ---------- */
+  /* ---------- PER-PRODUCT IMAGE OVERRIDES (match data.js IDs) ---------- */
   const PRODUCT_IMAGES = {
-    "42c0bfb7-ffdc-4136-bccc-c6a05717a231": STEAM(1172470),              // Apex Predator
-    "091911be-cc12-4a02-a278-1e30bea4741d": [                             // Valorant Nightfall
+    "p1": STEAM(1172470),                                                 // Apex Predator — Apex Legends
+    "p2": [                                                               // Valorant Nightfall — Valorant
       "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
-      UNS("1542751371-adc38448a05e")
+      "https://media.valorant-api.com/agents/5f8d3a7f-467b-97f3-062c-13acf203c006/fullportrait.png",
+      "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png"
     ],
-    "950a7b99-7796-42fa-93c7-6784eb23d481": [                             // HWID Ghost
-      UNS("1518770660439-4636190af475"),
-      UNS("1591488320449-011701bb6704")
+    "p3": [                                                               // HWID Ghost — Universal spoofer
+      "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop"
     ],
-    "55685ac2-21de-47eb-abe6-e3ceeed7239b": [                             // EAC Kernel Bypass
-      UNS("1526374965328-7f61d4dc18c5"),
-      UNS("1550751827-4bd374c3f58b")
+    "p4": [                                                               // EAC Kernel Bypass — Universal bypass
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1200&q=80&auto=format&fit=crop"
     ],
-    "2e2483a9-55af-4387-9f1d-f7738a83c616": STEAM(730),                   // CS2 Phantom
-    "8778919a-e98c-493b-957b-39cda5a59cbe": STEAM(271590),                // FiveM Reborn
-    "b9e162d6-42a4-4faf-8629-ca6cdfc05811": [                             // Spoofer Pro Suite
-      UNS("1591488320449-011701bb6704"),
-      UNS("1544197150-b99a580bb7a8")
+    "p5": STEAM(730),                                                     // CS2 Phantom — Counter-Strike 2
+    "p6": STEAM(271590),                                                  // FiveM Reborn — GTA V / FiveM
+    "p7": [                                                               // Spoofer Pro Suite — Universal
+      "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80&auto=format&fit=crop"
     ],
-    "2ff5ccd3-d1bc-4f0d-9c8d-f4dd6ea41117": [                             // Método Manual Map
-      UNS("1555949963-ff9fe0c870eb"),
-      UNS("1510511459019-5dda7724fd87")
+    "p8": [                                                               // Método Manual Map — Universal
+      "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1510511459019-5dda7724fd87?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80&auto=format&fit=crop"
     ],
-    "e595ad92-0ce8-471b-bf2f-fdffa6dd0b72": [                             // BattlEye Shadow
-      UNS("1614064641938-3bbee52942c7"),
-      UNS("1607705703571-c5a8695f18f6")
+    "p9": [                                                               // BattlEye Shadow — Universal bypass
+      "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1607705703571-c5a8695f18f6?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop"
     ]
   };
 
@@ -144,20 +150,23 @@
         return;
       }
       this.canvas = canvas;
-      this.ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
+      this.ctx = canvas.getContext("2d", { alpha: true, desynchronized: true, willReadFrequently: false });
       this.gameName = gameName;
       this.spec = GAME_SPECS[gameName] || DEFAULT_SPEC;
       this.pal = this.spec.palette;
       this.images = (options && options.images) || GAME_IMAGES[gameName] || [];
       this.time = 0;
+      this.lastTime = performance.now();
+      this.lastFrame = 0;
       this.running = false;
       this.raf = null;
+      this.destroyed = false;
       
       // Detect if inside orbit carousel
       this.isOrbit = canvas.closest('.orbit-card') !== null;
       
-      // Base DPR
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Base DPR - capped at 1 for performance on all platforms
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1);
       this.w = 0; this.h = 0;
       this.particles = [];
       this.parallax = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -166,40 +175,39 @@
       this.imageLoaded = false;
       this.options = Object.assign({
         particles: true,
-        parallax: true,
-        scanlines: true,
-        vignette: true,
-        glitch: true,
-        chromatic: true,
+        parallax: false, // Disabled by default for performance
+        scanlines: false, // Disabled by default
+        vignette: false, // Disabled by default
+        glitch: false, // Disabled by default
+        chromatic: false, // Disabled by default
         image: true,
         procedural: true
       }, options);
       
       // Orbit-specific optimizations
       if (this.isOrbit) {
-        this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        this.options.glitch = false;
-        this.options.vignette = false;
-        this.options.scanlines = false;
-        this.options.chromatic = false;
-        this.maxParticles = 30;
+        this.dpr = 1;
+        this.options.particles = true;
+        this.options.parallax = false;
+        this.maxParticles = 8; // Very low for orbit
       } else {
-        this.maxParticles = 80;
+        this.maxParticles = 25; // Low for catalog cards
       }
       
+      this._gradCache = {};
       this.initParticles();
       this.bindEvents();
     }
 
     async init() {
-      if (!this.canvas || !this.ctx) return;
+      if (!this.canvas || !this.ctx || this.destroyed) return;
       await this.loadRealImage();
       this.resize();
       this.start();
     }
 
     async loadRealImage() {
-      if (!this.images.length || !this.canvas) { this.useRealImage = false; return; }
+      if (!this.images.length || !this.canvas || this.destroyed) { this.useRealImage = false; return; }
       const result = await loadImageWithFallback(this.images, this.canvas, this.spec);
       if (result.isReal) {
         this.realImage = result.img;
@@ -214,19 +222,19 @@
     }
 
     initParticles() {
-      const count = Math.floor((this.w * this.h) / 18000) || 30;
+      if (this.destroyed) return;
+      const count = Math.min(this.maxParticles, 15);
       this.particles = [];
       const type = this.spec.particles;
-      const maxP = this.maxParticles || 80;
-      for (let i = 0; i < Math.min(Math.max(count, 15), maxP); i++) {
+      for (let i = 0; i < count; i++) {
         switch (type) {
-          case "energy": this.particles.push({ a: Math.random()*Math.PI*2, v: (0.3+Math.random()*0.7)*(Math.random()>0.5?1:-1), r: 30+Math.random()*80, s: 1.5+Math.random()*2.5, o: 0.4+Math.random()*0.5 }); break;
-          case "radianite": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 0.3+Math.random()*0.8, s: 2+Math.random()*4 }); break;
-          case "dust": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, s: 0.5+Math.random()*1.5 }); break;
-          case "data": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 10+Math.random()*30, s: 8+Math.random()*6, ch: Math.random()>0.5?"0":"1", o: 0.3+Math.random()*0.5 }); break;
-          case "neon": this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, v: 0.02+Math.random()*0.05, phase: Math.random()*Math.PI*2, s: 1+Math.random()*2.5 }); break;
-          case "matrix": this.particles.push({ x: (i/Math.max(this.particles.length,1))*this.w+(Math.random()-0.5)*20, y: Math.random()*this.h, v: 15+Math.random()*25, ch: String.fromCharCode(0x30+Math.floor(Math.random()*94)), o: 0.2+Math.random()*0.4 }); break;
-          default: this.particles.push({ x: Math.random()*this.w, y: Math.random()*this.h, s: 1+Math.random()*3 });
+          case "energy": this.particles.push({ a: Math.random()*Math.PI*2, v: (0.3+Math.random()*0.4)*(Math.random()>0.5?1:-1), r: 30+Math.random()*60, s: 1.5+Math.random()*1.5, o: 0.3+Math.random()*0.3 }); break;
+          case "radianite": this.particles.push({ x: Math.random()*(this.w||300), y: Math.random()*(this.h||200), v: 0.2+Math.random()*0.5, s: 1.5+Math.random()*2.5 }); break;
+          case "dust": this.particles.push({ x: Math.random()*(this.w||300), y: Math.random()*(this.h||200), s: 0.5+Math.random()*1 }); break;
+          case "data": this.particles.push({ x: Math.random()*(this.w||300), y: Math.random()*(this.h||200), v: 8+Math.random()*20, s: 6+Math.random()*4, ch: Math.random()>0.5?"0":"1", o: 0.2+Math.random()*0.3 }); break;
+          case "neon": this.particles.push({ x: Math.random()*(this.w||300), y: Math.random()*(this.h||200), v: 0.01+Math.random()*0.03, phase: Math.random()*Math.PI*2, s: 1+Math.random()*1.5 }); break;
+          case "matrix": this.particles.push({ x: (i/Math.max(this.particles.length,1))*(this.w||300)+(Math.random()-0.5)*10, y: Math.random()*(this.h||200), v: 10+Math.random()*15, ch: String.fromCharCode(0x30+Math.floor(Math.random()*94)), o: 0.15+Math.random()*0.25 }); break;
+          default: this.particles.push({ x: Math.random()*(this.w||300), y: Math.random()*(this.h||200), s: 1+Math.random()*2 });
         }
       }
     }
@@ -236,21 +244,33 @@
       const canvas = this.canvas;
       if (!canvas) return;
 
-      canvas.addEventListener("mousemove", e => {
-        if (!self.options.parallax) return;
-        const rect = canvas.getBoundingClientRect();
-        self.parallax.tx = clamp((e.clientX-rect.left)/rect.width-0.5,-0.5,0.5)*30;
-        self.parallax.ty = clamp((e.clientY-rect.top)/rect.height-0.5,-0.5,0.5)*20;
-      }, { passive: true });
-      canvas.addEventListener("mouseleave", () => { self.parallax.tx = 0; self.parallax.ty = 0; });
-      canvas.addEventListener("touchmove", e => { if (e.touches[0] && self.options.parallax) { const rect=canvas.getBoundingClientRect(); self.parallax.tx=clamp((e.touches[0].clientX-rect.left)/rect.width-0.5,-0.5,0.5)*30; self.parallax.ty=clamp((e.touches[0].clientY-rect.top)/rect.height-0.5,-0.5,0.5)*20; } }, { passive: true });
+      // Only bind parallax if enabled and not orbit
+      if (this.options.parallax && !this.isOrbit) {
+        var parallaxRaf = null;
+        canvas.addEventListener("mousemove", e => {
+          if (parallaxRaf) return;
+          parallaxRaf = requestAnimationFrame(() => {
+            parallaxRaf = null;
+            const rect = canvas.getBoundingClientRect();
+            self.parallax.tx = clamp((e.clientX-rect.left)/rect.width-0.5,-0.5,0.5)*15;
+            self.parallax.ty = clamp((e.clientY-rect.top)/rect.height-0.5,-0.5,0.5)*10;
+          });
+        }, { passive: true });
+        canvas.addEventListener("mouseleave", () => { self.parallax.tx = 0; self.parallax.ty = 0; });
+        canvas.addEventListener("touchmove", e => { if (e.touches[0]) { const rect=canvas.getBoundingClientRect(); self.parallax.tx=clamp((e.touches[0].clientX-rect.left)/rect.width-0.5,-0.5,0.5)*15; self.parallax.ty=clamp((e.touches[0].clientY-rect.top)/rect.height-0.5,-0.5,0.5)*10; } }, { passive: true });
+      }
 
-      if (window.ResizeObserver) new ResizeObserver(() => self.resize()).observe(canvas);
-      else window.addEventListener("resize", () => self.resize());
+      // ResizeObserver only for non-orbit
+      if (!this.isOrbit && window.ResizeObserver) { 
+        const ro = new ResizeObserver(() => { if (self.running && !self.destroyed) self.resize(); }); 
+        ro.observe(canvas); 
+        canvas._ro = ro; 
+      }
+      else if (!this.isOrbit) window.addEventListener("resize", () => self.resize());
     }
 
     resize() {
-      if (!this.canvas || !this.ctx) return;
+      if (!this.canvas || !this.ctx || this.destroyed) return;
       const rect = this.canvas.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width * this.dpr));
       const h = Math.max(1, Math.floor(rect.height * this.dpr));
@@ -259,32 +279,40 @@
       this.canvas.style.width = rect.width + "px"; this.canvas.style.height = rect.height + "px";
       this.w = w; this.h = h;
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      if (this.imageLoaded) this.initParticles();
+      if (this.imageLoaded && !this.destroyed) this.initParticles();
+      this._gradCache = {};
     }
 
-    start() { if (this.running) return; this.running = true; this.lastTime = performance.now(); this.tick(); }
-    stop() { this.running = false; if (this.raf) cancelAnimationFrame(this.raf); }
+    start() { if (this.running || this.destroyed) return; this.running = true; this.lastTime = performance.now(); this.tick(); }
+    stop() { this.running = false; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; if (this.canvas && this.canvas._ro) { this.canvas._ro.disconnect(); this.canvas._ro = null; } }
+    destroy() { this.destroyed = true; this.stop(); if (this.canvas) { this.canvas._renderer = null; this.canvas._ro = null; } }
 
     tick() {
-      if (!this.running) return;
+      if (!this.running || this.destroyed) return;
       const now = performance.now();
+      // Cap at ~30fps for performance
+      if (now - this.lastFrame < 33) {
+        this.raf = requestAnimationFrame(() => this.tick());
+        return;
+      }
+      this.lastFrame = now;
       const dt = Math.min(50, now - this.lastTime) / 1000;
       this.lastTime = now;
       this.time += dt;
       this.render();
-      this.raf = requestAnimationFrame(this.tick.bind(this));
+      this.raf = requestAnimationFrame(() => this.tick());
     }
 
     render() {
-      if (!this.canvas || !this.ctx) return;
+      if (!this.canvas || !this.ctx || this.destroyed) return;
       const ctx = this.ctx;
       const w = this.w / this.dpr, h = this.h / this.dpr;
       const t = this.time;
 
       ctx.clearRect(0, 0, w, h);
 
-      this.parallax.x += (this.parallax.tx - this.parallax.x) * 0.05;
-      this.parallax.y += (this.parallax.ty - this.parallax.y) * 0.05;
+      this.parallax.x += (this.parallax.tx - this.parallax.x) * 0.03;
+      this.parallax.y += (this.parallax.ty - this.parallax.y) * 0.03;
 
       ctx.save();
       ctx.translate(this.parallax.x, this.parallax.y);
@@ -297,8 +325,8 @@
         ctx.drawImage(this.realImage, dx, dy, dw, dh);
 
         const grade = ctx.createLinearGradient(0, 0, 0, h);
-        grade.addColorStop(0, hexA(this.pal[0], 0.08));
-        grade.addColorStop(1, hexA(this.pal[2], 0.15));
+        grade.addColorStop(0, hexA(this.pal[0], 0.05));
+        grade.addColorStop(1, hexA(this.pal[2], 0.1));
         ctx.globalCompositeOperation = "soft-light";
         ctx.fillStyle = grade;
         ctx.fillRect(0, 0, w, h);
@@ -312,95 +340,108 @@
 
       ctx.restore();
 
-      if (this.options.vignette) this.drawVignette(ctx, w, h);
+      if (this.options.vignette) this.drawVignette(ctx, w, h, this._gradCache.vignette || (this._gradCache.vignette = this.createVignetteGradient(ctx, w, h)));
       if (this.options.scanlines) this.drawScanlines(ctx, w, h, t);
-      if (this.options.glitch && Math.random() < 0.002) this.drawGlitchFlash(ctx, w, h);
-      
-      // Skip chromatic aberration in orbit (handled via options.chromatic)
-      // if (this.options.chromatic) this.drawChromaticAberration(ctx, w, h);
+      if (this.options.glitch && Math.random() < 0.001) this.drawGlitchFlash(ctx, w, h);
     }
 
     /* ---- PROCEDURAL BG ---- */
     drawProceduralBG(ctx, w, h, t) {
-      const atm = ctx.createRadialGradient(w*0.5, h*0.2, 0, w*0.5, h*0.2, Math.max(w,h)*0.8);
-      atm.addColorStop(0, hexA(this.pal[0], 0.12));
-      atm.addColorStop(1, hexA(this.pal[2], 0));
-      ctx.fillStyle = atm; ctx.fillRect(0, 0, w, h);
-
-      const patterns = {
-        hexgrid: () => this.drawHexGrid(ctx, w, h),
-        circuit: () => this.drawCircuit(ctx, w, h),
-        crosshatch: () => this.drawCrosshatch(ctx, w, h),
-        noise: () => this.drawNoise(ctx, w, h),
-        citygrid: () => this.drawCityGrid(ctx, w, h),
-        terminal: () => this.drawTerminal(ctx, w, h),
-        gradient: () => {}
-      };
-      (patterns[this.spec.bgPattern] || patterns.gradient)();
-    }
-
-    drawHexGrid(ctx, w, h) {
-      const size = Math.min(w,h)*0.12;
-      ctx.strokeStyle = hexA(this.pal[0], 0.06); ctx.lineWidth = 0.5;
-      for (let x=-size; x<w+size; x+=size*1.5) {
-        for (let y=-size; y<h+size; y+=size*1.73) {
-          const ox = (Math.floor(y/size)%2)*size*0.75;
-          this.drawHex(ctx, x+ox, y, size*0.55);
-        }
+      // Simplified: just a subtle radial gradient - cached
+      const atm = this._gradCache.atm || (this._gradCache.atm = ctx.createRadialGradient(w*0.5, h*0.2, 0, w*0.5, h*0.2, Math.max(w,h)*0.8));
+      if (!this._gradCache.atm) {
+        atm.addColorStop(0, hexA(this.pal[0], 0.06));
+        atm.addColorStop(1, hexA(this.pal[2], 0));
       }
+      ctx.fillStyle = atm; ctx.fillRect(0, 0, w, h);
     }
-    drawHex(ctx, x, y, r) { ctx.beginPath(); for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);} ctx.closePath(); ctx.stroke(); }
-    drawCircuit(ctx, w, h) { ctx.strokeStyle=hexA(this.pal[1],0.05);ctx.lineWidth=0.8;ctx.lineCap="round";for(let i=0;i<12;i++){let sx=Math.random()*w,sy=Math.random()*h;ctx.beginPath();ctx.moveTo(sx,sy);for(let s=0;s<4;s++){sx+=(Math.random()-0.5)*w*0.3;sy+=(Math.random()-0.5)*h*0.3;ctx.lineTo(sx,sy);}ctx.stroke();} }
-    drawCrosshatch(ctx, w, h) { ctx.strokeStyle=hexA(this.pal[0],0.04);ctx.lineWidth=0.4;const step=Math.min(w,h)*0.06;for(let x=0;x<w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+h,h);ctx.stroke();}for(let y=0;y<h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y+w);ctx.stroke();} }
-    drawNoise(ctx, w, h) { const id=ctx.createImageData(w,h),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-0.5)*20;const c=clamp(n+10,0,20);d[i]=d[i+1]=d[i+2]=c;d[i+3]=25;}ctx.putImageData(id,0,0); }
-    drawCityGrid(ctx, w, h) { const block=Math.min(w,h)*0.15;ctx.strokeStyle=hexA(this.pal[0],0.07);ctx.lineWidth=1;for(let x=0;x<w;x+=block){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=block){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.fillStyle=hexA(this.pal[1],0.15);for(let gx=block*0.2;gx<w;gx+=block){for(let gy=block*0.2;gy<h;gy+=block){if(Math.random()>0.3)ctx.fillRect(gx,gy,block*0.3,block*0.3);}} }
-    drawTerminal(ctx, w, h) { ctx.font="10px monospace";ctx.fillStyle=hexA(this.pal[0],0.05);ctx.textBaseline="top";const cols=Math.floor(w/8);for(let c=0;c<cols;c++){for(let r=0;r<h/14;r++){if(Math.random()>0.92)ctx.fillText(String.fromCharCode(0x30+Math.floor(Math.random()*64)),c*8,r*14);}} }
 
     /* ---- PARTICLES ---- */
     drawParticles(ctx, w, h, t) {
+      if (!this.particles.length) return;
       const type = this.spec.particles;
-      const drawers = {
-        energy: () => { for(const p of this.particles){p.a+=p.v;const x=w*0.5+Math.cos(p.a)*p.r,y=h*0.55+Math.sin(p.a)*p.r*0.6;const a=0.6+Math.sin(t*5)*0.3;ctx.fillStyle=hexA(this.pal[1],a*p.o);ctx.beginPath();ctx.arc(x,y,p.s*(0.8+Math.sin(t*6)*0.2),0,Math.PI*2);ctx.fill();} },
-        radianite: () => { for(const p of this.particles){p.y-=p.v;if(p.y<-10){p.y=h+10;p.x=Math.random()*w;}const a=0.4+Math.sin(t*3)*0.3;ctx.fillStyle=hexA(this.pal[1],a);this.drawDiamond(ctx,p.x,p.y,p.s);} },
-        dust: () => { for(const p of this.particles){p.x+=Math.sin(t)*0.15;p.y+=Math.cos(t*0.7)*0.1;const a=0.15+Math.sin(t*2)*0.1;ctx.fillStyle=hexA(this.pal[0],a);ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fill();} },
-        data: () => { for(const p of this.particles){p.y+=p.v;if(p.y>h+20){p.y=-20;p.x=Math.random()*w;}ctx.fillStyle=hexA(this.pal[1],p.o*0.6);ctx.font="bold "+(p.s*1.2)+"px monospace";ctx.fillText(p.ch,p.x,p.y);} },
-        neon: () => { for(const p of this.particles){p.phase+=p.v;const a=0.3+Math.sin(p.phase)*0.4;ctx.fillStyle=hexA(this.pal[0],a);ctx.shadowColor=this.pal[0];ctx.shadowBlur=p.s*4;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;} },
-        matrix: () => { for(const p of this.particles){p.y+=p.v;if(p.y>h+30){p.y=-30;p.x=(this.particles.indexOf(p)/this.particles.length)*w;}ctx.fillStyle=hexA(this.pal[0],p.o);ctx.font="11px monospace";ctx.fillText(p.ch,p.x,p.y);} },
-        float: () => { for(const p of this.particles){p.x+=Math.sin(t*0.5)*0.08;p.y+=Math.cos(t*0.3)*0.05;const a=0.2+Math.sin(t)*0.15;ctx.fillStyle=hexA(this.pal[1],a);ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fill();} }
-      };
-      (drawers[type] || drawers.float)();
+      
+      // Simplified particle rendering - just simple circles/floaters
+      ctx.save();
+      for (const p of this.particles) {
+        let x = p.x, y = p.y, s = p.s, a = p.o || 0.3;
+        
+        if (type === "energy" && p.a !== undefined) {
+          p.a += p.v;
+          x = w * 0.5 + Math.cos(p.a) * p.r;
+          y = h * 0.55 + Math.sin(p.a) * p.r * 0.5;
+          a = (0.4 + Math.sin(t * 3) * 0.2) * p.o;
+        } else if (type === "radianite") {
+          p.y -= p.v;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          a = 0.3 + Math.sin(t * 2) * 0.2;
+        } else if (type === "dust") {
+          p.x += Math.sin(t) * 0.05;
+          p.y += Math.cos(t * 0.5) * 0.03;
+          a = 0.1 + Math.sin(t) * 0.05;
+        } else if (type === "data") {
+          p.y += p.v;
+          if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+          a = p.o * 0.4;
+        } else if (type === "neon") {
+          p.phase += p.v;
+          a = 0.2 + Math.sin(p.phase) * 0.3;
+        } else if (type === "matrix") {
+          p.y += p.v;
+          if (p.y > h + 30) { p.y = -30; p.x = Math.random() * w; }
+          a = p.o * 0.3;
+        } else {
+          // float
+          p.x += Math.sin(t * 0.3) * 0.03;
+          p.y += Math.cos(t * 0.2) * 0.02;
+          a = 0.15 + Math.sin(t) * 0.1;
+        }
+        
+        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
+        
+        ctx.fillStyle = hexA(this.pal[type === "energy" || type === "radianite" || type === "neon" ? 1 : 0], a);
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, s * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    drawDiamond(ctx, x, y, s) { ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s,y);ctx.lineTo(x,y+s);ctx.lineTo(x-s,y);ctx.closePath();ctx.fill(); }
 
     /* ---- SILHOUETTE ---- */
     drawSilhouette(ctx, w, h, t) {
-      const silhouettes = {
-        apex: () => this.drawApex(ctx, w, h, t),
-        valorant: () => this.drawValorant(ctx, w, h, t),
-        cs2: () => this.drawCS2(ctx, w, h, t),
-        universal: () => this.drawUniversal(ctx, w, h, t),
-        fivem: () => this.drawFiveM(ctx, w, h, t),
-        shield: () => this.drawShield(ctx, w, h, t)
-      };
-      (silhouettes[this.spec.silhouette] || (()=>{}))();
+      // Simplified: just a subtle pulsing center glow
+      const cx = w * 0.5, cy = h * 0.55;
+      const s = Math.min(w, h) * 0.25;
+      const pulse = Math.sin(t * 1.5) * 0.15 + 0.85;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, s);
+      g.addColorStop(0, hexA(this.pal[0], 0.15 * pulse));
+      g.addColorStop(1, hexA(this.pal[2], 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, s, 0, Math.PI * 2);
+      ctx.fill();
     }
-    drawApex(ctx, w, h, t) { const cx=w*0.5,cy=h*0.65,s=Math.min(w,h)*0.38;ctx.save();ctx.translate(cx,cy);for(let i=5;i>0;i--){ctx.globalAlpha=0.06-i*0.01;this.drawApexFrame(ctx,s,t-i*0.08);}ctx.globalAlpha=1;this.drawApexFrame(ctx,s,t);ctx.restore(); }
-    drawApexFrame(ctx, s, t, pal) { const phase=Math.sin(t*2.5)*0.15+0.85;const g=ctx.createRadialGradient(0,-s*0.2,0,0,-s*0.2,s);g.addColorStop(0,hexA(pal[0],0.9*phase));g.addColorStop(0.5,hexA(pal[0],0.4*phase));g.addColorStop(1,hexA(pal[2],0));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-s*0.45,s*0.28,s*0.22,0,0,Math.PI*2);ctx.bezierCurveTo(s*0.28,-s*0.2,s*0.35,s*0.3,s*0.15,s*0.55);ctx.bezierCurveTo(0,s*0.7,0,s*0.7,-s*0.15,s*0.55);ctx.bezierCurveTo(-s*0.35,s*0.3,-s*0.28,-s*0.2,-s*0.28,-s*0.22);ctx.closePath();ctx.fill();ctx.strokeStyle=hexA(pal[1],0.7*phase);ctx.lineWidth=s*0.02;ctx.globalCompositeOperation="screen";for(let v=0;v<3;v++){ctx.beginPath();const ox=(v-1)*s*0.15;ctx.moveTo(ox,-s*0.3);for(let y=-s*0.3;y<s*0.5;y+=s*0.08){ctx.lineTo(ox+Math.sin(t*4+y*0.05)*s*0.04,y);}ctx.stroke();}ctx.globalCompositeOperation="source-over"; }
-    drawValorant(ctx, w, h, t) { const cx=w*0.5,cy=h*0.6,s=Math.min(w,h)*0.35;ctx.save();ctx.translate(cx,cy);for(let i=6;i>0;i--){ctx.globalAlpha=0.04*i;ctx.scale(1+i*0.015,1+i*0.01);this.drawValorantFrame(ctx,s,t-i*0.1);}ctx.globalAlpha=1;this.drawValorantFrame(ctx,s,t);ctx.restore(); }
-    drawValorantFrame(ctx, s, t, pal) { const wind=Math.sin(t*3)*0.12;ctx.strokeStyle=hexA(pal[1],0.5);ctx.lineWidth=s*0.025;ctx.globalCompositeOperation="screen";ctx.beginPath();ctx.moveTo(-s*0.35,-s*0.2);ctx.bezierCurveTo(-s*0.5+wind*s,-s*0.4,-s*0.6+wind*s,s*0.1,-s*0.4+wind*s,s*0.4);ctx.stroke();ctx.beginPath();ctx.moveTo(s*0.35,-s*0.2);ctx.bezierCurveTo(s*0.5-wind*s,-s*0.4,s*0.6-wind*s,s*0.1,s*0.4-wind*s,s*0.4);ctx.stroke();ctx.globalCompositeOperation="source-over";const g=ctx.createLinearGradient(-s*0.3,-s*0.4,s*0.3,s*0.5);g.addColorStop(0,hexA(pal[0],0.95));g.addColorStop(0.5,hexA(pal[0],0.6));g.addColorStop(1,hexA(pal[2],0.2));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-s*0.42,s*0.22,s*0.18,0,0,Math.PI*2);ctx.bezierCurveTo(s*0.22,-s*0.2,s*0.3,s*0.35,s*0.1,s*0.55);ctx.lineTo(-s*0.1,s*0.55);ctx.bezierCurveTo(-s*0.3,s*0.35,-s*0.22,-s*0.2,-s*0.22,-s*0.24);ctx.closePath();ctx.fill(); }
-    drawCS2(ctx, w, h, t) { const cx=w*0.5,cy=h*0.68,s=Math.min(w,h)*0.4;ctx.save();ctx.translate(cx,cy);this.drawCS2Frame(ctx,s,t);ctx.restore(); }
-    drawCS2Frame(ctx, s, t, pal) { const breath=Math.sin(t*1.8)*0.02;ctx.strokeStyle=hexA(pal[0],0.7);ctx.lineWidth=s*0.035;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-s*0.45,-s*0.15+breath*s);ctx.lineTo(s*0.2,-s*0.25+breath*s);ctx.stroke();const g=ctx.createLinearGradient(0,-s*0.4,0,s*0.5);g.addColorStop(0,hexA(pal[3],0.3));g.addColorStop(0.3,hexA(pal[3],0.15));g.addColorStop(1,hexA(pal[1],0.05));ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-s*0.28,-s*0.4,s*0.56,s*0.9,s*0.08);ctx.fill();ctx.fillStyle=hexA(pal[0],0.6+Math.sin(t*4)*0.2);ctx.beginPath();ctx.ellipse(0,-s*0.4,s*0.2,s*0.12,0,0,Math.PI);ctx.fill(); }
-    drawUniversal(ctx, w, h, t) { const cx=w*0.5,cy=h*0.55,s=Math.min(w,h)*0.32;ctx.save();ctx.translate(cx,cy);this.drawUniversalFrame(ctx,s,t);ctx.restore(); }
-    drawUniversalFrame(ctx, s, t, pal) { const pulse=Math.sin(t*2)*0.1+0.9;ctx.fillStyle=hexA(pal[1],0.4);for(let p=0;p<12;p++){const hx=Math.random(),hy=Math.random();const px=(hx-0.5)*s*0.8,py=-hy*s*1.2-(t*30)%(s*1.2),pr=s*0.015*(0.5+hx*0.5);ctx.beginPath();ctx.arc(px,py,pr,0,Math.PI*2);ctx.fill();}const g=ctx.createRadialGradient(0,-s*0.1,0,0,-s*0.1,s);g.addColorStop(0,hexA(pal[0],0.7*pulse));g.addColorStop(1,hexA(pal[2],0));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-s*0.3,-s*0.3);ctx.bezierCurveTo(-s*0.45,0,-s*0.4,s*0.6,-s*0.15,s*0.7);ctx.lineTo(s*0.15,s*0.7);ctx.bezierCurveTo(s*0.4,s*0.6,s*0.45,0,s*0.3,-s*0.3);ctx.closePath();ctx.fill();ctx.fillStyle=pal[2];ctx.beginPath();ctx.ellipse(0,-s*0.3,s*0.12,s*0.09,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=hexA(pal[1],0.9*pulse);ctx.beginPath();ctx.arc(-s*0.05,-s*0.31,s*0.025,0,Math.PI*2);ctx.arc(s*0.05,-s*0.31,s*0.025,0,Math.PI*2);ctx.fill(); }
-    drawFiveM(ctx, w, h, t) { const cx=w*0.5,cy=h*0.7,s=Math.min(w,h)*0.38;ctx.save();ctx.translate(cx,cy);this.drawFiveMFrame(ctx,s,t);ctx.restore(); }
-    drawFiveMFrame(ctx, s, t, pal) { const sway=Math.sin(t*1.2)*0.03;const g=ctx.createLinearGradient(0,s*0.3,0,s*0.7);g.addColorStop(0,hexA(pal[0],0.3));g.addColorStop(1,hexA(pal[2],0));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,s*0.5,s*0.5,s*0.15,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=hexA(pal[3],0.85);ctx.beginPath();ctx.ellipse(0,-s*0.25+sway*s,s*0.18,s*0.14,0,0,Math.PI*2);ctx.bezierCurveTo(s*0.18,-s*0.1,s*0.25,s*0.4,s*0.1,s*0.6);ctx.lineTo(-s*0.1,s*0.6);ctx.bezierCurveTo(-s*0.25,s*0.4,-s*0.18,-s*0.1,-s*0.18,-s*0.14);ctx.closePath();ctx.fill();ctx.fillStyle=hexA(pal[1],0.9);ctx.beginPath();ctx.roundRect(s*0.18,s*0.05+sway*s,s*0.08,s*0.14,s*0.02);ctx.fill(); }
-    drawShield(ctx, w, h, t) { const cx=w*0.5,cy=h*0.5,s=Math.min(w,h)*0.35;ctx.save();ctx.translate(cx,cy);this.drawShieldFrame(ctx,s,t);ctx.restore(); }
-    drawShieldFrame(ctx, s, t, pal) { const rot=t*0.3;ctx.strokeStyle=hexA(pal[0],0.5);ctx.lineWidth=s*0.02;ctx.beginPath();ctx.arc(0,0,s*0.75,0,Math.PI*2);ctx.stroke();for(let seg=0;seg<6;seg++){const a=rot+seg*Math.PI/3;ctx.save();ctx.rotate(a);const g=ctx.createLinearGradient(0,0,s*0.6,0);g.addColorStop(0,hexA(pal[0],0));g.addColorStop(0.5,hexA(pal[1],0.6));g.addColorStop(1,hexA(pal[0],0));ctx.strokeStyle=g;ctx.lineWidth=s*0.05;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(s*0.15,0);ctx.lineTo(s*0.6,0);ctx.stroke();ctx.restore();}const pulse=Math.sin(t*3)*0.2+0.8;const cg=ctx.createRadialGradient(0,0,0,0,0,s*0.35);cg.addColorStop(0,hexA(pal[1],pulse));cg.addColorStop(1,hexA(pal[2],0));ctx.fillStyle=cg;ctx.beginPath();ctx.arc(0,0,s*0.35,0,Math.PI*2);ctx.fill();ctx.strokeStyle=hexA(pal[1],0.4);ctx.lineWidth=s*0.01;for(let c=0;c<8;c++){const ca=rot+c*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(ca)*s*0.35,Math.sin(ca)*s*0.35);ctx.lineTo(Math.cos(ca)*s*0.7,Math.sin(ca)*s*0.7);ctx.stroke();} }
 
     /* ---- SCREEN EFFECTS ---- */
-    drawVignette(ctx, w, h) { const vig=ctx.createRadialGradient(w*0.5,h*0.4,0,w*0.5,h*0.4,Math.max(w,h)*0.75);vig.addColorStop(0,"rgba(0,0,0,0)");vig.addColorStop(0.6,"rgba(0,0,0,0)");vig.addColorStop(1,"rgba(0,0,0,0.55)");ctx.globalCompositeOperation="multiply";ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation="source-over"; }
-    drawScanlines(ctx, w, h, t) { ctx.globalCompositeOperation="overlay";ctx.globalAlpha=0.35;const spacing=3;const offset=(t*40)%spacing;ctx.strokeStyle="rgba(0,0,0,0.6)";ctx.lineWidth=1;for(let y=-spacing+offset;y<h;y+=spacing){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"; }
-    drawGlitchFlash(ctx, w, h) { ctx.globalCompositeOperation="screen";ctx.globalAlpha=0.08;const y=Math.random()*h,hh=2+Math.random()*8;const g=ctx.createLinearGradient(0,y,w,y);g.addColorStop(0,this.pal[0]);g.addColorStop(0.5,this.pal[1]);g.addColorStop(1,this.pal[0]);ctx.fillStyle=g;ctx.fillRect(0,y,w,hh);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"; }
+    drawVignette(ctx, w, h, cached) { 
+      const vig = cached || ctx.createRadialGradient(w*0.5, h*0.4, 0, w*0.5, h*0.4, Math.max(w,h)*0.75);
+      if (!cached) { 
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(0.7, "rgba(0,0,0,0)");
+        vig.addColorStop(1, "rgba(0,0,0,0.3)");
+      }
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over"; 
+    }
+    createVignetteGradient(ctx, w, h) { 
+      const g = ctx.createRadialGradient(w*0.5, h*0.4, 0, w*0.5, h*0.4, Math.max(w,h)*0.75);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(0.7, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.3)");
+      return g; 
+    }
   }
 
   /* ---------- MOUNT (idempotent, no prototype monkeypatch) ---------- */
@@ -451,8 +492,14 @@
 
     const renderer = new ShowcaseRenderer(canvas, game, opts);
     canvas._renderer = renderer;
+    canvas.style.willChange = "transform, opacity";
     renderer.resize();
-    renderer.init();
+    if (isOrbit) {
+      renderer.init();
+    } else {
+      var idleCallback = window.requestIdleCallback || function(cb) { return setTimeout(cb, 1); };
+      idleCallback(() => renderer.init());
+    }
 
     if ("IntersectionObserver" in window && !isOrbit) {
       const io = new IntersectionObserver((entries) => {
@@ -465,7 +512,8 @@
 
   function mountAll(root) {
     const scope = root || document;
-    scope.querySelectorAll(".pc-showcase, .showcase-mini, .showcase-box").forEach((container) => {
+    const containers = scope.querySelectorAll(".pc-showcase, .showcase-mini, .showcase-box");
+    containers.forEach((container) => {
       wireImage(container);
       const canvas = container.querySelector("canvas.showcase-fx, canvas[data-game]");
       if (canvas) mountCanvas(canvas, container);
@@ -485,15 +533,24 @@
   // main.js calls this after re-rendering the catalog
   window.addEventListener("showcase:refresh", (e) => mountAll(e.detail && e.detail.root));
 
-  // Safety net for any renderer inserted without an explicit refresh event
-  if (window.MutationObserver) {
-    let pending = null;
-    new MutationObserver(() => {
-      if (pending) return;
-      pending = setTimeout(() => { pending = null; mountAll(); }, 80);
-    }).observe(document.documentElement, { childList: true, subtree: true });
+  // Removed document-level MutationObserver (fired on every DOM change).
+  // mountAll() is called explicitly after renderCatalog() and on showcase:refresh.
+
+  // Pause every showcase renderer when the tab is hidden; resume when visible.
+  function pauseAllRenderers() {
+    document.querySelectorAll("canvas.showcase-fx").forEach(function (c) {
+      if (c._renderer) c._renderer.stop();
+    });
   }
+  function resumeAllRenderers() {
+    document.querySelectorAll("canvas.showcase-fx").forEach(function (c) {
+      if (c._renderer && !c._renderer.running) c._renderer.start();
+    });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) pauseAllRenderers(); else resumeAllRenderers();
+  });
 
   window.ShowcaseRenderer = ShowcaseRenderer;
-  window.Showcase = { mountAll, resolveImages, GAME_IMAGES, PRODUCT_IMAGES, PLACEHOLDER };
+  window.Showcase = { mountAll, resolveImages, GAME_IMAGES, PRODUCT_IMAGES, PLACEHOLDER, pauseAllRenderers, resumeAllRenderers };
 })();

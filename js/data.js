@@ -29,6 +29,11 @@ window.MAGRIN_DEFAULT = {
       price: 79.9, old: 119.9, badge: "TOP", status: "UNDETECTED", rating: 4.9,
       icon: "bolt", featured: true,
       banner: "/assets/img-2-banner.jpg",
+      images: [
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_hero.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/capsule_616x353.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/header.jpg"
+      ],
       features: ["Aimbot com humanização", "ESP / Wallhack completo", "Spoofer de HWID incluso", "Updates semanais"]
     },
     {
@@ -36,6 +41,11 @@ window.MAGRIN_DEFAULT = {
       price: 149.9, old: 199.9, badge: "", status: "UPDATED", rating: 4.8,
       icon: "shield", featured: true,
       banner: "/assets/img-1-icon.jpg",
+      images: [
+        "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+        "https://media.valorant-api.com/agents/5f8d3a7f-467b-97f3-062c-13acf203c006/fullportrait.png",
+        "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png"
+      ],
       features: ["Bypass Vanguard TPM", "Loader próprio", "Suporte a Win 10/11", "Reposição em 24h"]
     },
     {
@@ -43,6 +53,11 @@ window.MAGRIN_DEFAULT = {
       price: 89.9, old: 0, badge: "TOP", status: "UNDETECTED", rating: 4.9,
       icon: "cpu", featured: true,
       banner: "/assets/img-3-texture.jpg",
+      images: [
+        "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop"
+      ],
       features: ["Spoof de disco, MAC e SMBIOS", "Persistente após reboot", "Sem driver extra", "Compatível com EAC/BE"]
     },
     {
@@ -50,6 +65,11 @@ window.MAGRIN_DEFAULT = {
       price: 179.9, old: 0, badge: "", status: "BETA", rating: 4.7,
       icon: "lock", featured: true,
       banner: "/assets/img-2-banner.jpg",
+      images: [
+        "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1200&q=80&auto=format&fit=crop"
+      ],
       features: ["Bypass em nível kernel", "Assinatura rotativa", "Anti-screenshot", "Canal de update dedicado"]
     },
     {
@@ -57,6 +77,11 @@ window.MAGRIN_DEFAULT = {
       price: 69.9, old: 99.9, badge: "", status: "UNDETECTED", rating: 4.8,
       icon: "eye", featured: true,
       banner: "/assets/img-1-icon.jpg",
+      images: [
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/730/capsule_616x353.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg"
+      ],
       features: ["Aimbot RCS + trigger", "ESP com skeleton", "Radar hack", "Configs prontas por mapa"]
     },
     {
@@ -64,24 +89,44 @@ window.MAGRIN_DEFAULT = {
       price: 59.9, old: 0, badge: "", status: "UPDATED", rating: 4.6,
       icon: "key", featured: true,
       banner: "/assets/img-3-texture.jpg",
+      images: [
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/library_hero.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/capsule_616x353.jpg",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/header.jpg"
+      ],
       features: ["Menu completo", "Godmode e teleport", "Spawn de veículos", "Anti-detecção de servidor"]
     },
     {
       id: "p7", name: "Spoofer Pro Suite", game: "Universal", cat: "Spoofer",
       price: 129.9, old: 169.9, badge: "", status: "UNDETECTED", rating: 4.9,
       icon: "shield", featured: false,
+      images: [
+        "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80&auto=format&fit=crop"
+      ],
       features: ["Spoof total de hardware", "Gestão de perfis", "Rollback seguro", "Log de auditoria"]
     },
     {
       id: "p8", name: "Método Manual Map", game: "Universal", cat: "Método",
       price: 39.9, old: 0, badge: "", status: "DISPONÍVEL", rating: 4.5,
       icon: "box", featured: false,
+      images: [
+        "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1510511459019-5dda7724fd87?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80&auto=format&fit=crop"
+      ],
       features: ["PDF + vídeo passo a passo", "Resolução de imports", "TLS callbacks", "Suporte no Discord"]
     },
     {
       id: "p9", name: "BattlEye Shadow", game: "Universal", cat: "Bypass",
       price: 159.9, old: 0, badge: "", status: "UPDATED", rating: 4.7,
       icon: "shield", featured: false,
+      images: [
+        "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1607705703571-c5a8695f18f6?w=1200&q=80&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80&auto=format&fit=crop"
+      ],
       features: ["Bypass BattlEye 2026", "Loader criptografado", "Compatível com HVCI", "Update em até 24h"]
     }
   ],

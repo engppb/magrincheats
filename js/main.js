@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    MAGRIN CHEATS — front-end
    ============================================================ */
 (function () {
@@ -18,13 +18,18 @@
   var money = function (n) { return Store.money(n); };
 
   /* ---------------- preloader ---------------- */
-  window.addEventListener("load", function () {
-    setTimeout(function () {
-      var p = $("#preloader");
-      if (p) p.classList.add("is-done");
-      document.body.classList.add("is-ready");
-    }, 550);
-  });
+  function hidePreloader() {
+    var p = $("#preloader");
+    if (p) p.classList.add("is-done");
+    document.body.classList.add("is-ready");
+  }
+  if (document.readyState === "complete") {
+    setTimeout(hidePreloader, 300);
+  } else {
+    window.addEventListener("load", function () { setTimeout(hidePreloader, 300); });
+  }
+  // Fallback: never stay stuck on the loading screen.
+  setTimeout(hidePreloader, 2000);
 
   /* ---------------- theme + textos ---------------- */
   function applyContent() {
@@ -80,7 +85,38 @@
     var featured = d.products.filter(function (p) { return p.featured; }).slice(0, 6);
     if (featured.length < 3) featured = d.products.slice(0, 6);
 
-        }).join("");`n`n    // Initialize showcase images + FX canvas (same as catalog) - MUST run AFTER cards are in DOM`n    if (window.Showcase && window.Showcase.mountAll) {`n      window.Showcase.mountAll(orbit);`n    }`n`n    // Initialize showcase images + FX canvas (same as catalog) - MUST run AFTER cards are in DOM`n    if (window.Showcase && window.Showcase.mountAll) {`n      window.Showcase.mountAll(orbit);`n    }
+    orbit.innerHTML = featured.map(function (p) {
+      var imgs = [];
+      if (window.Showcase && window.Showcase.resolveImages) {
+        imgs = window.Showcase.resolveImages({
+          id: p.id,
+          game: p.game,
+          category: p.cat,
+          images: p.images || []
+        }) || [];
+      } else if (p.images && p.images.length) {
+        imgs = p.images;
+      }
+      return (
+        '<article class="orbit-card">' +
+          '<div class="orbit-card-top">' +
+            '<span class="tag cat">' + esc(p.cat) + "</span>" +
+            (p.badge ? '<span class="tag hot">' + esc(p.badge) + "</span>" : "") +
+          "</div>" +
+          '<div class="orbit-card-showcase pc-showcase" data-game="' + esc(p.game) + '" data-images="' + esc(JSON.stringify(imgs)) + '">' +
+            '<img class="showcase-img" alt="' + esc(p.name + " — " + p.game) + '" loading="lazy" decoding="async">' +
+            '<canvas class="showcase-fx" data-game="' + esc(p.game) + '" aria-hidden="true"></canvas>' +
+          "</div>" +
+          '<div class="orbit-card-bottom">' +
+            "<h4>" + esc(p.name) + "</h4>" +
+            "<p>" + esc(p.game) + "</p>" +
+            '<div class="orbit-card-price"><b>' + money(p.price) + "</b>" +
+              (p.old ? "<s>" + money(p.old) + "</s>" : "") +
+            "</div>" +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
 
     var cards = $$(".orbit-card", orbit);
     var n = cards.length;
@@ -89,19 +125,23 @@
 
     cards.forEach(function (card, i) {
       card.style.transform = "rotateY(" + (360 / n) * i + "deg) translateZ(" + radius + "px)";
+      card.style.willChange = "transform";
     });
 
     var rot = 0, target = 0, dragging = false, hovering = false, lastX = 0, raf = null;
     var lastVisibilityCheck = 0;
 
+    var lastRot = rot;
     function frame() {
       if (!dragging && !hovering) target += 0.055;
       rot += (target - rot) * 0.09;
-      orbit.style.transform = "translateZ(-40px) rotateY(" + rot + "deg)";
+      if (Math.abs(rot - lastRot) > 0.01) {
+        orbit.style.transform = "translateZ(-40px) rotateY(" + rot + "deg)";
+        lastRot = rot;
+      }
 
-      // Throttle visibility check to ~10fps (every 100ms) to reduce overhead
       var now = performance.now();
-      if (now - lastVisibilityCheck > 100) {
+      if (now - lastVisibilityCheck > 200) {
         lastVisibilityCheck = now;
         updateOrbitCardVisibility();
       }
@@ -110,21 +150,32 @@
     }
     raf = requestAnimationFrame(frame);
 
+    // Pause the carousel when the tab is hidden or the orbit leaves the viewport.
+    function pauseOrbit() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+    function resumeOrbit() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) pauseOrbit(); else resumeOrbit();
+    });
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) resumeOrbit(); else pauseOrbit(); });
+      }, { threshold: 0.1 });
+      io.observe(orbit);
+    }
+
     // Pause/resume showcase renderers based on card facing direction
+    // Pre-compute card base rotations once
+    var cardBaseRots = $$(".orbit-card", orbit).map(function (card, i) {
+      return (360 / n) * i;
+    });
     function updateOrbitCardVisibility() {
       var cards = $$(".orbit-card", orbit);
-      cards.forEach(function (card) {
+      cards.forEach(function (card, i) {
         var canvas = card.querySelector("canvas.showcase-fx");
         var renderer = canvas?._renderer;
         if (!renderer) return;
 
-        // Get card's current rotateY from its transform
-        var cardTransform = card.style.transform || "";
-        var match = cardTransform.match(/rotateY\(([-\d.]+)deg/);
-        var cardRotY = match ? parseFloat(match[1]) : 0;
-
-        // Card faces camera when (orbitRotY + cardRotY) % 360 ≈ 0° or 360°
-        // i.e., card is "front-facing" within ±70° cone
+        var cardRotY = cardBaseRots[i];
         var combined = (rot + cardRotY) % 360;
         if (combined < 0) combined += 360;
         var isFrontFacing = combined < 70 || combined > 290;
@@ -161,16 +212,7 @@
       window.Showcase.mountAll(orbit);
     }
 
-    // pausa quando fora da viewport
-    if ("IntersectionObserver" in window) {
-      io2 = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) { if (!raf) raf = requestAnimationFrame(frame); }
-          else { cancelAnimationFrame(raf); raf = null; }
-        });
-      }, { threshold: 0.05 });
-      io2.observe(orbit);
-    }
+    // Single IntersectionObserver already handles pause/resume above.
 
     orbit._stop = function () {
       ac.abort();
@@ -266,14 +308,19 @@
     }
 
     $$(".product-card", grid).forEach(function (card) {
+      var cardRaf = null;
       card.addEventListener("pointermove", function (e) {
-        var r = card.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width;
-        var y = (e.clientY - r.top) / r.height;
-        card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
-        card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
-        card.style.transform = "perspective(900px) rotateX(" + ((0.5 - y) * 5).toFixed(2) + "deg) rotateY(" + ((x - 0.5) * 6).toFixed(2) + "deg) translateY(-4px)";
-      });
+        if (cardRaf) return;
+        cardRaf = requestAnimationFrame(function () {
+          cardRaf = null;
+          var r = card.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width;
+          var y = (e.clientY - r.top) / r.height;
+          card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+          card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+          card.style.transform = "perspective(900px) rotateX(" + ((0.5 - y) * 5).toFixed(2) + "deg) rotateY(" + ((x - 0.5) * 6).toFixed(2) + "deg) translateY(-4px)";
+        });
+      }, { passive: true });
       card.addEventListener("pointerleave", function () {
         card.style.transform = "";
       });
@@ -512,18 +559,26 @@
     var c = $("#cursor"), dot = $("#cursorDot");
     if (!c || !dot) return;
     document.body.classList.add("has-cursor");
+    c.style.willChange = "transform";
+    dot.style.willChange = "transform";
     var cx = window.innerWidth / 2, cy = window.innerHeight / 2, tx = cx, ty = cy;
 
     window.addEventListener("pointermove", function (e) {
       tx = e.clientX; ty = e.clientY;
-      dot.style.transform = "translate(" + tx + "px," + ty + "px)";
-    });
-    (function loop() {
+    }, { passive: true });
+    var cursorRaf = null;
+    function cursorLoop() {
+      if (document.hidden) { cursorRaf = null; return; }
       cx += (tx - cx) * 0.16;
       cy += (ty - cy) * 0.16;
       c.style.transform = "translate(" + cx + "px," + cy + "px)";
-      requestAnimationFrame(loop);
-    })();
+      cursorRaf = requestAnimationFrame(cursorLoop);
+    }
+    cursorRaf = requestAnimationFrame(cursorLoop);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { if (cursorRaf) { cancelAnimationFrame(cursorRaf); cursorRaf = null; } }
+      else if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorLoop);
+    });
 
     document.addEventListener("pointerover", function (e) {
       if (e.target.closest("a,button,.product-card,.orbit-card,.plan,.method,.review")) {
@@ -540,9 +595,13 @@
     var burger = $("#burger");
     var links = $("#navLinks");
 
+    var scrollRaf = null;
     function onScroll() {
-      if (window.scrollY > 20) nav.classList.add("is-scrolled");
-      else nav.classList.remove("is-scrolled");
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = requestAnimationFrame(function () {
+        if (window.scrollY > 20) nav.classList.add("is-scrolled");
+        else nav.classList.remove("is-scrolled");
+      });
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -747,6 +806,7 @@
     applyContent();
     buildMarquee($("#announceTrack"), d.site.announce, 4);
     renderStats();
+    if (orbit._stop) orbit._stop();
     initOrbit();
     renderCatalog();
     renderPlans();
@@ -794,6 +854,7 @@
     buildMarquee($("#tickerTrack"), "BUILDS VERIFICADAS · ENTREGA IMEDIATA · SUPORTE 24/7 · UPDATE EM 24H · SEM RENOVAÇÃO AUTOMÁTICA", 4);
 
     renderStats();
+    if (orbit._stop) orbit._stop();
     initOrbit();
     renderCatalog();
     renderPlans();

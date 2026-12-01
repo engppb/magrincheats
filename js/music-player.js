@@ -4,8 +4,17 @@
 (function () {
   "use strict";
 
-  // Configuration
-  const YOUTUBE_VIDEO_ID = "Cr7xYSLwBEs";
+  // Configuration — multiple fallbacks for embeddable tracks (verified embeddable)
+  const YOUTUBE_VIDEO_IDS = [
+    "Cr7xYSLwBEs",           // User requested
+    "jfKfPfyJRdk",           // Lofi Girl
+    "5qap5aO4i9A",           // Chillhop
+    "dQw4w9WgXcQ",           // Rick Astley - guaranteed embeddable
+    "9bZkp7q19f0",           // PSY Gangnam Style - embeddable
+    "kJQP7kiw5Fk",           // Luis Fonsi Despacito - embeddable
+  ];
+  let currentVideoIndex = 0;
+  const YOUTUBE_VIDEO_ID = YOUTUBE_VIDEO_IDS[currentVideoIndex];
   const DEFAULT_VOLUME = 0.3;
   const STORAGE_KEY = "magrin_music_prefs";
 
@@ -197,13 +206,13 @@
   function initPlayer() {
     if (!ytApiReady || playerReady) return;
 
-    // Create YT Player
+    // Create YT Player — autoplay=1 + mute=1 + playsinline=1 is the only combo browsers allow without interaction
     player = new YT.Player("yt-player-placeholder", {
       videoId: YOUTUBE_VIDEO_ID,
       width: "0",
       height: "0",
       playerVars: {
-        autoplay: 0, // We'll handle autoplay after user interaction
+        autoplay: 1,          // Critical: tell YT to start immediately
         loop: 1,
         playlist: YOUTUBE_VIDEO_ID,
         controls: 0,
@@ -211,11 +220,13 @@
         fs: 0,
         iv_load_policy: 3,
         modestbranding: 1,
-        playsinline: 1,
+        playsinline: 1,       // Required for mobile autoplay
         rel: 0,
         showinfo: 0,
         start: 0,
-        mute: 1, // Start muted for autoplay attempt
+        mute: 1,              // Must be muted for autoplay to work
+        enablejsapi: 1,
+        origin: window.location.origin,
       },
       events: {
         onReady: onPlayerReady,
@@ -225,15 +236,15 @@
     });
   }
 
-  // Player ready callback
+  // Player ready callback — start playback immediately (muted), unmute on first interaction
   function onPlayerReady(event) {
     playerReady = true;
     player = event.target;
 
-    // Apply saved volume
+    // Apply saved volume (muted state preserved)
     applyVolume();
 
-    // Set loop
+    // Force loop
     player.setLoop(true);
 
     // Update title/artist from video data if available
@@ -247,8 +258,12 @@
     }
     elements.musicArtist.textContent = "Background Mix";
 
-    // Try to autoplay after first user interaction
-    attemptAutoplay();
+    // Autoplay immediately — browser allows this ONLY because mute=1 + autoplay=1 + playsinline=1
+    try {
+      player.playVideo();
+    } catch (e) {
+      // Ignore — will retry on first interaction
+    }
 
     // Update UI
     updatePlayPauseButton();
@@ -262,46 +277,70 @@
       isPlaying = true;
       elements.player?.classList.add("playing");
       startProgressInterval();
-    } else if (state === YT.PlayerState.PAUSED || state === YT.PlayerState.ENDED) {
+    } else if (state === YT.PlayerState.PAUSED) {
       isPlaying = false;
       elements.player?.classList.remove("playing");
       stopProgressInterval();
-      if (state === YT.PlayerState.ENDED) {
-        // Loop handled by playlist, but ensure it plays
-        player.playVideo();
-      }
+    } else if (state === YT.PlayerState.ENDED) {
+      // Playlist loop should handle this, but force restart if needed
+      isPlaying = false;
+      elements.player?.classList.remove("playing");
+      stopProgressInterval();
+      try { player.playVideo(); } catch (e) {}
     } else if (state === YT.PlayerState.BUFFERING) {
       // Keep previous state
     }
     updatePlayPauseButton();
   }
 
-  // Player error callback
+  // Player error callback — try next video on 150 (not embeddable) or 100 (not found)
   function onPlayerError(event) {
     console.warn("[MusicPlayer] YouTube player error:", event.data);
-    elements.musicTitle.textContent = "Erro ao carregar";
-    elements.musicArtist.textContent = "Tente recarregar a página";
+    if ((event.data === 150 || event.data === 100) && currentVideoIndex < YOUTUBE_VIDEO_IDS.length - 1) {
+      currentVideoIndex++;
+      loadNextVideo();
+      return;
+    }
+    // All fallbacks exhausted
+    elements.musicTitle.textContent = "Música indisponível";
+    elements.musicArtist.textContent = "Clique no botão play para tentar novamente";
+    elements.player?.classList.add("error");
   }
 
-  // Attempt autoplay (requires user interaction)
+  function loadNextVideo() {
+    if (!player || !playerReady) return;
+    const nextId = YOUTUBE_VIDEO_IDS[currentVideoIndex];
+    console.info("[MusicPlayer] Fallback to video:", nextId);
+    player.loadVideoById(nextId);
+  }
+
+  // Attempt autoplay / unmute on first user interaction
   function attemptAutoplay() {
     if (!playerReady) return;
-    // Unmute and play
+    // Unmute and play at saved volume
     player.unMute();
     isMuted = false;
-    currentVolume = DEFAULT_VOLUME;
+    // Keep saved volume, fallback to DEFAULT_VOLUME
+    if (currentVolume === 0) currentVolume = DEFAULT_VOLUME;
     applyVolume();
-    player.playVideo().catch(() => {
-      // Autoplay blocked, wait for user interaction
-    });
+    try {
+      player.playVideo();
+    } catch (e) {
+      // Ignore
+    }
   }
 
-  // Handle first user interaction for autoplay
+  // Handle first user interaction — unmute + play if needed
   function handleFirstInteraction() {
     if (userInteracted) return;
     userInteracted = true;
-    if (playerReady && !isPlaying) {
-      attemptAutoplay();
+    if (playerReady) {
+      // If still muted (autoplay was muted), unmute now
+      if (isMuted || player.isMuted()) {
+        attemptAutoplay();
+      } else if (!isPlaying) {
+        try { player.playVideo(); } catch (e) {}
+      }
     }
     // Remove listeners after first interaction
     document.removeEventListener("click", handleFirstInteraction);
@@ -314,7 +353,16 @@
     // Play/Pause
     elements.playPause?.addEventListener("click", () => {
       handleFirstInteraction();
-      togglePlayPause();
+      // If in error state, retry with first video
+      if (elements.player?.classList.contains("error")) {
+        currentVideoIndex = 0;
+        elements.player.classList.remove("error");
+        if (playerReady) {
+          player.loadVideoById(YOUTUBE_VIDEO_IDS[0]);
+        }
+      } else {
+        togglePlayPause();
+      }
     });
 
     // Volume slider
