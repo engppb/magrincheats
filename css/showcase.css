@@ -18,21 +18,26 @@
 /* base image layer */
 .showcase-img{
   width:100%;height:100%;object-fit:cover;display:block;
-  transition:transform .6s var(--ease),filter .4s var(--ease);
-  filter:saturate(0.85) contrast(1.05) brightness(0.92);
+  transition:transform .6s var(--ease),filter .4s var(--ease),opacity .4s var(--ease);
+  filter:saturate(1) contrast(1.02) brightness(0.98);
+  opacity:0;
+}
+.showcase-img.is-loaded{
+  opacity:1;
 }
 .product-card:hover .showcase-img{
   transform:scale(1.06);
-  filter:saturate(1) contrast(1.1) brightness(1);
+  filter:saturate(1.05) contrast(1.05) brightness(1.02);
 }
 
 /* effects overlay canvas */
 .showcase-fx{
   position:absolute;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:2;
-  opacity:0.35;transition:opacity .4s var(--ease);
+  opacity:0.4;transition:opacity .4s var(--ease);
+  mix-blend-mode:soft-light;
 }
-.product-card:hover .showcase-fx{opacity:0.5}
+.product-card:hover .showcase-fx{opacity:0.55}
 
 /* chromatic aberration on hover */
 .product-card:hover .showcase-chromatic .showcase-img{
@@ -99,8 +104,8 @@
   background:#03040a;border:1px solid rgba(255,255,255,.06);
   position:relative;
 }
-.orbit-card-art .showcase-mini .showcase-img{width:100%;height:100%;object-fit:cover}
-.orbit-card-art .showcase-mini .showcase-fx{opacity:0.25}
+.orbit-card-art .showcase-mini .showcase-img{width:100%;height:100%;object-fit:cover;filter:saturate(1) contrast(1.02) brightness(0.98)}
+.orbit-card-art .showcase-mini .showcase-fx{opacity:0.35;mix-blend-mode:soft-light}
 
 /* mobile optimizations */
 @media (max-width: 640px){

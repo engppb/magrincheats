@@ -184,14 +184,25 @@
         procedural: true
       }, options);
       
-      // Orbit-specific optimizations
+      // Orbit-specific optimizations - SAME QUALITY for both carousel and catalog
       if (this.isOrbit) {
-        this.dpr = 1;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2); // Higher DPR for quality
         this.options.particles = true;
-        this.options.parallax = false;
-        this.maxParticles = 8; // Very low for orbit
+        this.options.parallax = true; // Enable parallax for orbit
+        this.options.vignette = true; // Enable vignette
+        this.options.scanlines = false;
+        this.options.glitch = true; // Enable glitch for orbit
+        this.options.chromatic = false;
+        this.maxParticles = 25; // Same quality as catalog
       } else {
-        this.maxParticles = 25; // Low for catalog cards
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2); // Higher DPR for quality
+        this.options.particles = true;
+        this.options.parallax = true; // Enable parallax for catalog
+        this.options.vignette = true; // Enable vignette
+        this.options.scanlines = false;
+        this.options.glitch = false;
+        this.options.chromatic = false;
+        this.maxParticles = 25;
       }
       
       this._gradCache = {};
@@ -290,8 +301,8 @@
     tick() {
       if (!this.running || this.destroyed) return;
       const now = performance.now();
-      // Cap at ~30fps for performance
-      if (now - this.lastFrame < 33) {
+      // Cap at ~60fps for smooth quality
+      if (now - this.lastFrame < 16) {
         this.raf = requestAnimationFrame(() => this.tick());
         return;
       }
@@ -347,13 +358,35 @@
 
     /* ---- PROCEDURAL BG ---- */
     drawProceduralBG(ctx, w, h, t) {
-      // Simplified: just a subtle radial gradient - cached
+      // Enhanced procedural background with subtle animated elements
       const atm = this._gradCache.atm || (this._gradCache.atm = ctx.createRadialGradient(w*0.5, h*0.2, 0, w*0.5, h*0.2, Math.max(w,h)*0.8));
       if (!this._gradCache.atm) {
-        atm.addColorStop(0, hexA(this.pal[0], 0.06));
+        atm.addColorStop(0, hexA(this.pal[0], 0.1));
+        atm.addColorStop(0.5, hexA(this.pal[1], 0.03));
         atm.addColorStop(1, hexA(this.pal[2], 0));
       }
       ctx.fillStyle = atm; ctx.fillRect(0, 0, w, h);
+      
+      // Subtle animated grid pattern
+      ctx.save();
+      ctx.globalAlpha = 0.03 + Math.sin(t * 0.5) * 0.02;
+      ctx.strokeStyle = this.pal[0];
+      ctx.lineWidth = 0.5;
+      const gridSize = Math.min(w, h) * 0.15;
+      const offset = (t * 10) % gridSize;
+      for (let x = -offset; x < w + offset; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = -offset; y < h + offset; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     /* ---- PARTICLES ---- */
@@ -361,7 +394,7 @@
       if (!this.particles.length) return;
       const type = this.spec.particles;
       
-      // Simplified particle rendering - just simple circles/floaters
+      // Enhanced particle rendering with glow effects
       ctx.save();
       for (const p of this.particles) {
         let x = p.x, y = p.y, s = p.s, a = p.o || 0.3;
@@ -370,56 +403,86 @@
           p.a += p.v;
           x = w * 0.5 + Math.cos(p.a) * p.r;
           y = h * 0.55 + Math.sin(p.a) * p.r * 0.5;
-          a = (0.4 + Math.sin(t * 3) * 0.2) * p.o;
+          a = (0.5 + Math.sin(t * 3) * 0.25) * p.o;
         } else if (type === "radianite") {
           p.y -= p.v;
           if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-          a = 0.3 + Math.sin(t * 2) * 0.2;
+          a = 0.4 + Math.sin(t * 2) * 0.25;
         } else if (type === "dust") {
-          p.x += Math.sin(t) * 0.05;
-          p.y += Math.cos(t * 0.5) * 0.03;
-          a = 0.1 + Math.sin(t) * 0.05;
+          p.x += Math.sin(t) * 0.08;
+          p.y += Math.cos(t * 0.5) * 0.05;
+          a = 0.15 + Math.sin(t) * 0.1;
         } else if (type === "data") {
           p.y += p.v;
           if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
-          a = p.o * 0.4;
+          a = p.o * 0.5;
         } else if (type === "neon") {
           p.phase += p.v;
-          a = 0.2 + Math.sin(p.phase) * 0.3;
+          a = 0.3 + Math.sin(p.phase) * 0.4;
         } else if (type === "matrix") {
           p.y += p.v;
           if (p.y > h + 30) { p.y = -30; p.x = Math.random() * w; }
-          a = p.o * 0.3;
+          a = p.o * 0.4;
         } else {
           // float
-          p.x += Math.sin(t * 0.3) * 0.03;
-          p.y += Math.cos(t * 0.2) * 0.02;
-          a = 0.15 + Math.sin(t) * 0.1;
+          p.x += Math.sin(t * 0.3) * 0.05;
+          p.y += Math.cos(t * 0.2) * 0.03;
+          a = 0.2 + Math.sin(t) * 0.15;
         }
         
         if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
         
-        ctx.fillStyle = hexA(this.pal[type === "energy" || type === "radianite" || type === "neon" ? 1 : 0], a);
+        const colorIdx = type === "energy" || type === "radianite" || type === "neon" ? 1 : 0;
+        const particleColor = this.pal[colorIdx];
+        
+        // Add glow for energy/radianite/neon particles
+        if (type === "energy" || type === "radianite" || type === "neon") {
+          ctx.shadowColor = particleColor;
+          ctx.shadowBlur = s * 3;
+        }
+        
+        ctx.fillStyle = hexA(particleColor, a);
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(1, s * 0.5), 0, Math.PI * 2);
+        ctx.arc(x, y, Math.max(1, s * 0.6), 0, Math.PI * 2);
         ctx.fill();
+        
+        ctx.shadowBlur = 0;
       }
       ctx.restore();
     }
 
     /* ---- SILHOUETTE ---- */
     drawSilhouette(ctx, w, h, t) {
-      // Simplified: just a subtle pulsing center glow
+      // Enhanced silhouette with game-specific shapes
       const cx = w * 0.5, cy = h * 0.55;
-      const s = Math.min(w, h) * 0.25;
+      const s = Math.min(w, h) * 0.28;
       const pulse = Math.sin(t * 1.5) * 0.15 + 0.85;
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, s);
-      g.addColorStop(0, hexA(this.pal[0], 0.15 * pulse));
+      
+      // Outer glow
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, s * 1.5);
+      g.addColorStop(0, hexA(this.pal[0], 0.08 * pulse));
+      g.addColorStop(0.5, hexA(this.pal[1], 0.04 * pulse));
       g.addColorStop(1, hexA(this.pal[2], 0));
       ctx.fillStyle = g;
       ctx.beginPath();
+      ctx.arc(cx, cy, s * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Inner core
+      const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, s);
+      g2.addColorStop(0, hexA(this.pal[0], 0.2 * pulse));
+      g2.addColorStop(1, hexA(this.pal[2], 0));
+      ctx.fillStyle = g2;
+      ctx.beginPath();
       ctx.arc(cx, cy, s, 0, Math.PI * 2);
       ctx.fill();
+      
+      // Accent ring
+      ctx.strokeStyle = hexA(this.pal[1], 0.3 * pulse);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.7, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     /* ---- SCREEN EFFECTS ---- */
