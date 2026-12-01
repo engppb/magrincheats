@@ -854,8 +854,8 @@
     buildMarquee($("#tickerTrack"), "BUILDS VERIFICADAS · ENTREGA IMEDIATA · SUPORTE 24/7 · UPDATE EM 24H · SEM RENOVAÇÃO AUTOMÁTICA", 4);
 
     renderStats();
-    if (orbit._stop) orbit._stop();
-    initOrbit();
+    // initOrbit() será chamado após hydrateCatalog() completar (em applyCatalog)
+    // para garantir que produtos do Supabase estejam disponíveis com imagens reais
     renderCatalog();
     renderPlans();
     renderMethods();
