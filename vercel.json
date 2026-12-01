@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "echo 'Static build'",
+  "buildCommand": "node -e \"console.log('Build:', new Date().toISOString())\"",
   "outputDirectory": ".",
   "devCommand": "python -m http.server 8080",
   "installCommand": "npm install",
