@@ -646,4 +646,4 @@
 
   window.ShowcaseRenderer = ShowcaseRenderer;
   window.Showcase = { mountAll, resolveImages, GAME_IMAGES, PRODUCT_IMAGES, PLACEHOLDER, pauseAllRenderers, resumeAllRenderers };
-})();
+})();// Force rebuild 11/30/2026 23:00:07
