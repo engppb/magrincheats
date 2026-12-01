@@ -1000,9 +1000,23 @@
     hydrateCatalog();
   }
 
+  function waitForShowcase(cb) {
+    if (window.Showcase && window.Showcase.resolveImages) {
+      cb();
+    } else {
+      var check = setInterval(function () {
+        if (window.Showcase && window.Showcase.resolveImages) {
+          clearInterval(check);
+          cb();
+        }
+      }, 50);
+      setTimeout(function () { clearInterval(check); cb(); }, 3000);
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", function () { waitForShowcase(boot); });
   } else {
-    boot();
+    waitForShowcase(boot);
   }
 })();
