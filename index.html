@@ -62,26 +62,8 @@
   <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M17 10l-5 5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
-<!-- ============ TEXTURE BACKGROUND (Image 3) ============ -->
-<div class="texture-bg" aria-hidden="true">
-  <div class="texture-layer texture-layer-1"></div>
-  <div class="texture-layer texture-layer-2"></div>
-  <div class="texture-layer texture-layer-3"></div>
-  <div class="ambient-glow glow-violet"></div>
-  <div class="ambient-glow glow-cyan"></div>
-  <div class="ambient-glow glow-center"></div>
-  <div class="particles" id="particles"></div>
-</div>
-
-<!-- ============ CINEMATIC LAYER ============ -->
-<div class="cinematic-grade" aria-hidden="true"></div>
-<div class="god-rays" aria-hidden="true"></div>
-<div class="volumetric-fog" aria-hidden="true"></div>
-<div class="cinematic-particles" id="cinematicParticles" aria-hidden="true"></div>
-<div class="lens-flare" style="top:15%;left:10%" aria-hidden="true"></div>
-<div class="lens-flare" style="top:70%;right:15%" aria-hidden="true"></div>
-<div class="magrin-watermark">MAGRIN CHEATS</div>
-<div class="magrin-watermark magrin-watermark--large" aria-hidden="true">MAGRIN CHEATS</div>
+<!-- ============ LIGHTWEIGHT AMBIENT LAYER (perf-optimized) ============ -->
+<div class="ambient-lite" aria-hidden="true"></div>
 
 <!-- ============ PRELOADER ============ -->
 <div class="preloader" id="preloader">
@@ -138,57 +120,54 @@
 <main id="top">
 
   <!-- ============ HERO ============ -->
-  <section class="hero">
-    <div class="hero-bg" aria-hidden="true">
-      <div class="grid-floor"></div>
-      <div class="glow glow-a"></div>
-      <div class="glow glow-b"></div>
-      <div class="hero-rings">
-        <span class="hr hr-1"></span>
-        <span class="hr hr-2"></span>
-        <span class="hr hr-3"></span>
-      </div>
+  <section class="hero hero--cinematic" id="hero">
+    <div class="hero-media" aria-hidden="true">
+      <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="/assets/img-2-banner.jpg" disablepictureinpicture>
+        <source src="/assets/video/hero-fps.mp4" type="video/mp4" />
+      </video>
+      <div class="hero-video-fallback"></div>
+      <div class="hero-scrim"></div>
+      <div class="hero-grid-overlay"></div>
+      <div class="hero-vignette"></div>
     </div>
 
-    <div class="hero-inner">
-      <span class="eyebrow reveal"><i class="live-dot"></i><span id="heroAnnounce">Carregando status da build...</span></span>
+    <div class="hero-content container">
+      <div class="hero-inner">
+        <span class="eyebrow reveal"><i class="live-dot"></i><span id="heroAnnounce">Carregando status da build...</span></span>
 
-      <h1 class="hero-title reveal" data-delay="1">
-        <span class="line">DOMINE O</span>
-        <span class="line grad">JOGO INTEIRO</span>
-      </h1>
+        <h1 class="hero-title reveal" data-delay="1">
+          <span class="line">DOMINE O</span>
+          <span class="line grad">JOGO INTEIRO</span>
+        </h1>
 
-      <p class="lede reveal" data-delay="2" id="heroTagline">
-        Cheats, bypass de anti-cheat, spoofer de HWID e métodos. Builds verificadas, entrega imediata e suporte que responde.
-      </p>
+        <p class="lede reveal" data-delay="2" id="heroTagline">
+          Cheats, bypass de anti-cheat, spoofer de HWID e métodos. Builds verificadas, entrega imediata e suporte que responde.
+        </p>
 
-      <div class="hero-cta reveal" data-delay="3">
-        <a class="btn btn-primary btn-lg" href="#produtos">
-          Explorar catálogo
-          <svg class="ico"><use href="#i-arrow"/></svg>
-        </a>
-        <a class="btn btn-ghost btn-lg" href="#metodos">
-          Ver métodos
-        </a>
+        <div class="hero-cta reveal" data-delay="3">
+          <a class="btn btn-primary btn-lg" href="#produtos">
+            Explorar catálogo
+            <svg class="ico"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="btn btn-ghost btn-lg" href="#metodos">Ver métodos</a>
+        </div>
+
+        <div class="hero-stats reveal" data-delay="4" id="heroStats"></div>
       </div>
 
-      <div class="hero-stats reveal" data-delay="4" id="heroStats"></div>
-    </div>
-
-    <div class="hero-orbit" aria-hidden="true">
-      <div class="orb-glow"></div>
-      <div class="orb-core">
-        <span class="orb-core-text">M</span>
-      </div>
-      <div class="orb-ring orb-ring-1">
-        <div class="orb-chip" style="--a:0deg"><span>SPOOFER</span></div>
-        <div class="orb-chip" style="--a:120deg"><span>BYPASS</span></div>
-        <div class="orb-chip" style="--a:240deg"><span>ESP</span></div>
-      </div>
-      <div class="orb-ring orb-ring-2">
-        <div class="orb-chip alt" style="--a:60deg"><span>AIMBOT</span></div>
-        <div class="orb-chip alt" style="--a:180deg"><span>HWID</span></div>
-        <div class="orb-chip alt" style="--a:300deg"><span>EAC</span></div>
+      <div class="hero-orbit" aria-hidden="true">
+        <div class="orb-glow"></div>
+        <div class="orb-core"><span class="orb-core-text">M</span></div>
+        <div class="orb-ring orb-ring-1">
+          <div class="orb-chip" style="--a:0deg"><span>SPOOFER</span></div>
+          <div class="orb-chip" style="--a:120deg"><span>BYPASS</span></div>
+          <div class="orb-chip" style="--a:240deg"><span>ESP</span></div>
+        </div>
+        <div class="orb-ring orb-ring-2">
+          <div class="orb-chip alt" style="--a:60deg"><span>AIMBOT</span></div>
+          <div class="orb-chip alt" style="--a:180deg"><span>HWID</span></div>
+          <div class="orb-chip alt" style="--a:300deg"><span>EAC</span></div>
+        </div>
       </div>
     </div>
 
