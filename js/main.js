@@ -997,7 +997,30 @@
       });
     });
 
+    /* --- cinematic particles init --- */
+    initCinematicParticles();
+
     hydrateCatalog();
+  }
+
+  function initCinematicParticles() {
+    var container = $("#cinematicParticles");
+    if (!container) return;
+    var count = 24;
+    for (var i = 0; i < count; i++) {
+      var p = document.createElement("div");
+      p.className = "cine-particle";
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.animationDelay = (Math.random() * 15) + "s";
+      p.style.animationDuration = (12 + Math.random() * 8) + "s";
+      p.style.setProperty("--drift", (Math.random() * 200 - 100) + "px");
+      var size = 3 + Math.random() * 5;
+      p.style.width = size + "px";
+      p.style.height = size + "px";
+      var hue = Math.random() > 0.5 ? "270" : "185";
+      p.style.background = "radial-gradient(circle at 30% 30%, #fff, hsl(" + hue + ", 100%, 65%) 40%, hsl(" + (hue === "270" ? "185" : "270") + ", 100%, 55%) 70%, transparent)";
+      container.appendChild(p);
+    }
   }
 
   function waitForShowcase(cb) {
